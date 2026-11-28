@@ -3076,7 +3076,7 @@ provisional_diagnosis: "",
 
     try {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        throw new Error("Device is offline. Referral was not submitted. Follow the approved facility referral procedure and retry when connected.");
+        throw new Error("Device is offline. Keep this form open or use Print Draft for the paper handoff. Submit when connected.");
       }
 
 
@@ -3086,6 +3086,12 @@ provisional_diagnosis: "",
         },
         error: userError,
       } = await supabase.auth.getUser();
+
+      if (userError && userError.status !== 401 && userError.status !== 403 && userError.name !== "AuthSessionMissingError") {
+        throw new Error(
+          "REFLINK could not verify your sign-in. Keep this form open, check your connection and try again. No referral was submitted."
+        );
+      }
 
       if (userError || !user) {
         throw new Error(
