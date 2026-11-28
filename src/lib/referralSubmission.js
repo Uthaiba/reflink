@@ -1,3 +1,13 @@
+const entryValidationMessages = new Set([
+  "Patient identifier is required.",
+  "Patient age is required and must be valid.",
+  "Patient sex is required.",
+  "Chief complaint is required.",
+  "Referral urgency is required.",
+  "Receiving facility is required.",
+  "Emergency referrals require clinical/physical findings.",
+]);
+
 function alreadySaved(data) {
   const reference=typeof data.referral_number==="string" ? " Saved reference: "+data.referral_number+"." : "";
   const error=new Error("This referral was already saved."+reference+" Open and verify it in the referral list instead of submitting it again.");
@@ -23,6 +33,12 @@ export async function createReferralOnce(client,payload,clientSubmissionId,fromD
   try{
     const existing=await find();
     if(!existing.error&&existing.data)throw alreadySaved(existing.data);
-  }catch(error){if(error.code==="REFERRAL_ALREADY_SAVED")throw error;}
+    if (!existing.error && !existing.data && inserted.error?.code === "P0001" &&
+        entryValidationMessages.has(inserted.error.message)) {
+      const validationError = new Error(inserted.error.message);
+      validationError.code = "REFERRAL_ENTRY_INVALID";
+      throw validationError;
+    }
+  }catch(error){if(error.code==="REFERRAL_ENTRY_INVALID" || error.code==="REFERRAL_ALREADY_SAVED")throw error;}
   throw new Error("Referral submission could not be confirmed. Keep this form open, preserve the draft and verify the referral list before retrying.");
 }
