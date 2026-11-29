@@ -1,6 +1,18 @@
 # Requested release work — current evidence
 
-Updated 21 November 2026. Production release is pending.
+Updated 29 November 2026. REFLINK remains in controlled synthetic staging.
+
+## Staging verification on 29 November
+
+| Check | Evidence and scope |
+| --- | --- |
+| PHC submission and receipt | Staging stored one record for RF-2026-216538. The assigned receiving facility saw the referral in its active queue and acknowledged it while signed in. |
+| Arrival | A database transaction accepted arrival after acknowledgement and was rolled back. The browser arrival action remains unverified for this case. |
+| Offline recovery | The hosted form displayed a successful encrypted draft restore. The saved record had an online submission source. A hosted submission linked to the restored draft identifier and recorded with an offline source remains open. |
+| Synthetic reporting | The test record initially had is_test=false. Its staging flag was corrected. Automatic classification at creation still requires verification. |
+| Release candidate | Commit e9037ff passed the [frontend workflow](https://github.com/Uthaiba/reflink/actions/runs/46180569703) and the [database workflow](https://github.com/Uthaiba/reflink/actions/runs/46180569611). Vercel built a ready preview containing the referral validation fix. |
+
+The following baseline records the broader release requirements reviewed on 21 November.
 
 | Requested area | Actual status | Remaining requirement |
 | --- | --- | --- |
