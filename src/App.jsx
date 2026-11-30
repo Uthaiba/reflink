@@ -2483,7 +2483,7 @@ const handleSignIn = async () => {
 
           <main className="dashboard">
 
-            <div className="dashboard-title">
+            {role !== "Administrator" && <div className="dashboard-title">
 
               <div>
 
@@ -2501,7 +2501,7 @@ const handleSignIn = async () => {
 
               </div>
 
-            </div>
+            </div>}
 
             {role === "PHC Staff" && (
               <PHCStaffDashboard

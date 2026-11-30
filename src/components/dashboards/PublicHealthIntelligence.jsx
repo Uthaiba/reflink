@@ -52,10 +52,13 @@ export default function PublicHealthIntelligence() {
   };
 
   return <section className="dashboard-card health-reports" aria-labelledby="rphi-title">
-    <img className="official-document-logo" src="/reflink-logo.png" alt="" width="192" height="64" />
-    <h2 id="rphi-title">REFLINK Public Health Intelligence</h2>
-    <p>Institutional aggregate reports for authorized planning. These reports describe recorded referral activity, not population incidence, prevalence or confirmed outbreaks.</p>
-    <p>Coverage depends on participating facilities, recording completeness and referral selection. Missing values and suppressed counts are not zero. External sharing requires disclosure review.</p>
+    <header className="report-masthead">
+      <div>
+        <h2 id="rphi-title">Public Health Intelligence</h2>
+        <p>Explore monthly referral activity across participating facilities.</p>
+      </div>
+      <img className="official-document-logo" src="/reflink-logo.png" alt="REFLINK" width="192" height="64" />
+    </header>
     <form onSubmit={load}>
       <label htmlFor="rphi-month">Reporting month (Africa/Lagos)</label>
       <input id="rphi-month" type="month" required value={month} disabled={loading}
@@ -66,7 +69,7 @@ export default function PublicHealthIntelligence() {
     {error && <p role="alert">{error}</p>}
     {!report && !error && !loading && <p>Select a calendar month to retrieve the approved aggregate reports.</p>}
     {report && <>
-      <p role="status">Period: {report.period.start} to {report.period.end}. Generated: {report.generatedAt}. Current or future months may be incomplete.</p>
+      <p role="status">Reporting period {report.period.start} to {report.period.end}. Retrieved {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(report.generatedAt))} (Lagos). Current or future months may be incomplete.</p>
       <label htmlFor="rphi-dataset">Report to explore</label>
       <select id="rphi-dataset" className="rphi-dataset" value={datasetKey}
         onChange={(event) => setDatasetKey(event.target.value)}>
@@ -91,6 +94,7 @@ export default function PublicHealthIntelligence() {
         <details><summary>Read the traceable draft</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{createAggregateDraft(report)}</pre></details>
       </section>
       <section><h3>Indicator methodology</h3>
+        <p>Coverage depends on participation, recording completeness and referral selection. These reports describe recorded referrals. Missing and suppressed counts are distinct from zero. Review disclosure risk before sharing externally.</p>
         <p>Counts use the server's month boundaries in Africa/Lagos and exclude synthetic referrals. Facility reporting coverage describes system participation, not service availability or catchment population. Positive counts below five, complementary cells and unverified suppression metadata are withheld. Multiple reports can introduce disclosure risks; do not combine outputs to recover suppressed values.</p>
         <p>Changes in volume may reflect recording or participation changes. They require human investigation and do not establish disease outbreaks.</p>
       </section>

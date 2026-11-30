@@ -1000,7 +1000,7 @@ function AdminDashboard({
               });
             }}
           >
-            + Add Facility
+            Manage facilities
           </button>
         </div>
 
@@ -2707,26 +2707,29 @@ function AdminDashboard({
 
       <section className="admin-modern-content">
         <div className="admin-modern-topbar">
-          <div className="admin-modern-search">
-            <span>⌕</span>
-            <input
-              aria-label="Search administration"
-              placeholder="Search referrals, facilities, users..."
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && event.currentTarget.value.trim()) {
-                  setView("referrals");
-                }
-              }}
-            />
-          </div>
+          <form className="admin-modern-search" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            const query = String(fields.get("query")).trim();
+            if (fields.get("directory") === "users") {
+              setUserSearch(query);
+              setView("users");
+            } else {
+              setFacilitySearch(query);
+              setView("facilities");
+            }
+          }}>
+            <select aria-label="Directory to search" name="directory">
+              <option value="facilities">Facilities</option>
+              <option value="users">Users</option>
+            </select>
+            <input name="query" aria-label="Directory search" placeholder="Search directory" type="search" />
+            <button type="submit" className="secondary-button">Search</button>
+          </form>
           <div className="admin-topbar-actions">
             <span className={`admin-live-status ${adminSystemStatus === "Operational" ? "is-ok" : "is-attention"}`}><i /> {adminSystemStatus}</span>
             <button type="button" className="admin-icon-button" title="Refresh dashboard" onClick={() => { loadFacilities(); loadUsers(); loadReferrals(); }}>↻</button>
-            <button type="button" className="admin-topbar-user" aria-label="Administrator account">
-              <span className="admin-sidebar-avatar small">{(profile?.full_name || "AD").slice(0, 2).toUpperCase()}</span>
-              <span>{profile?.full_name || "Administrator"}</span>
-              <span>⌄</span>
-            </button>
+
           </div>
         </div>
 
@@ -2734,6 +2737,8 @@ function AdminDashboard({
           <button type="button" className={view === "home" ? "is-active" : ""} onClick={() => setView("home")}>Dashboard</button>
           <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} onClick={() => setView("referrals")}>Referrals</button>
           <button type="button" className={view === "analysis" ? "is-active" : ""} onClick={() => setView("analysis")}>Analytics</button>
+          <button type="button" onClick={() => setView("public-health")}>Public Health Intelligence</button>
+          <button type="button" onClick={() => setView("analytics")}>Referral Performance</button>
           <button type="button" className={view === "facilities" ? "is-active" : ""} onClick={() => setView("facilities")}>Facilities</button>
           <button type="button" className={view === "users" ? "is-active" : ""} onClick={() => setView("users")}>Users</button>
         </nav>
@@ -2741,12 +2746,11 @@ function AdminDashboard({
         <div className="admin-modern-main">
           <div className="admin-modern-heading">
             <div>
-              <span className="eyebrow">ADMINISTRATION / OVERVIEW</span>
-              <h2>Good evening, {profile?.full_name?.split(" ")[0] || "Administrator"}</h2>
-              <p>Here is the current operational picture across the REFLINK referral network.</p>
+              <h2>Referral network overview</h2>
+              <p>Review active referrals, facility participation and records that need attention.</p>
             </div>
             <button type="button" className="primary-button admin-primary-action" onClick={() => setView("facilities")}>
-              + Add Facility
+              Manage facilities
             </button>
           </div>
 

@@ -81,3 +81,26 @@
     .health-reports :is(input, select, button) { max-width: 100%; }
   }
 }
+
+@media screen {
+  .health-reports .report-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: .6rem 1.6rem;
+    border-bottom: 2px solid #166e66;
+  }
+  .report-masthead .official-document-logo { width: 9rem; height: auto; margin: 0; }
+  .health-reports #rphi-title { font-size: clamp(1.65rem, 3vw, 2.45rem); letter-spacing: -.035em; }
+  .health-reports .aggregate-draft { background: #f5f8f8; padding: clamp(1rem, 2vw, 1.6rem); }
+  .health-reports .aggregate-draft pre { background: white; border-inline-start: 3px solid #24776d; }
+  .admin-modern-shell .admin-modern-heading h2 { letter-spacing: -.035em; }
+  .staff-sign-in .text-button, .staff-sign-in .back-button { justify-self: start; }
+  @media (max-width: 42rem) {
+    .report-masthead .official-document-logo { order: -1; width: 7.5rem; }
+    .health-reports .report-masthead { flex-direction: column; align-items: flex-start; }
+    .admin-modern-shell .admin-mobile-nav { flex-wrap: wrap; }
+  }
+}
