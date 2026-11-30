@@ -3458,10 +3458,12 @@ provisional_diagnosis: "",
 
           <div>
 
-            <label>Patient Age</label>
+            <label htmlFor="new-referral-patient_age_months">Patient Age *</label>
             <div className="age-input-row">
               <input
                 type="number"
+                id="new-referral-patient_age_months"
+                required
                 name="patient_age_months"
                 value={form.patient_age_months}
                 onChange={handleChange}
@@ -3578,12 +3580,12 @@ provisional_diagnosis: "",
 
           <div>
 
-            <label>
-              Sex
-            </label>
+            <label htmlFor="new-referral-patient_sex">Sex *</label>
 
             <select
-              name="patient_sex"
+              id="new-referral-patient_sex"
+                required
+                name="patient_sex"
               value={form.patient_sex}
               onChange={handleChange}
             >
@@ -3614,12 +3616,12 @@ provisional_diagnosis: "",
           {t("clinicalInformation")}
         </h3>
 
-        <label>
-          Chief Complaint
-        </label>
+        <label htmlFor="new-referral-chief_complaint">Chief Complaint *</label>
 
         <textarea
-          name="chief_complaint"
+          id="new-referral-chief_complaint"
+                required
+                name="chief_complaint"
           value={form.chief_complaint}
           onChange={handleChange}
           placeholder="Main presenting complaint"
@@ -3636,12 +3638,12 @@ provisional_diagnosis: "",
           placeholder="Brief clinical history and relevant information"
         />
 
-        <label>
-          Physical Findings
-        </label>
+        <label htmlFor="new-referral-physical_findings">Physical Findings {form.urgency === "emergency" && "*"}</label>
 
         <textarea
-          name="physical_findings"
+          id="new-referral-physical_findings"
+                required={form.urgency === "emergency"}
+                name="physical_findings"
           value={form.physical_findings}
           onChange={handleChange}
           placeholder="Relevant examination findings"
