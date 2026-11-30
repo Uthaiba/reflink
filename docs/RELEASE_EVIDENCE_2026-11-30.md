@@ -12,3 +12,9 @@ Candidate `c722348b327f4253fa507cf9ae90f47f0ee798b7`. The [frontend workflow](ht
 | Release and sign-off | Preview available for synthetic testing. | Dated clinical acceptance, designated operational owners, verified alert route and release decision following recovery validation. |
 
 [Download synthetic print evidence](https://github.com/Uthaiba/reflink/actions/runs/46483928019/artifacts/15407668901). GitHub lists expiry on 7 December 2026. Browser tests use synthetic fixtures. Hosted tests and operational approvals require separate evidence.
+
+## Referral creation retry on hosted synthetic staging
+
+On 30 November 2026, two insert attempts used distinct referral numbers and the same offline submission UUID on reflink-synthetic-staging. PostgreSQL accepted the first and rejected the second through referrals_offline_client_id_uidx. Exactly one row matched the key before rollback. A separate query confirmed zero remaining drill referrals after rollback. The first rehearsal used an invalid initial status and stopped at the status constraint. The successful run used the PHC form’s initial status, sent.
+
+All ten encrypted draft and submission tests passed locally, including simulated loss of the insert response. The hosted exercise used SQL. A signed-in PHC browser test with a deliberately lost hosted response remains open.
