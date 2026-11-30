@@ -12,6 +12,8 @@ Updated 30 November 2026. REFLINK remains in controlled synthetic staging.
 | Synthetic reporting | The test record initially had is_test=false. Its staging flag was corrected. On 30 November the synthetic staging database default for new referrals changed to is_test=true. A transaction inserted a valid referral without specifying is_test, verified true, and rolled back. This staging-only setting must stay out of the production migration chain. Explicit reporting fixtures can specify false. One pre-existing unflagged row requires classification before interpreting staging totals. |
 | Release candidate | Commit e9037ff passed the [frontend workflow](https://github.com/Uthaiba/reflink/actions/runs/46180569703) and the [database workflow](https://github.com/Uthaiba/reflink/actions/runs/46180569611). Vercel built a ready preview containing the referral validation fix. |
 
+The hosted continuity report function body matches the repository migration after whitespace normalization. It excludes flagged records and identifiers beginning with SYNTHETIC-, counts distinct referral milestones through existence checks, and uses discharge month in Africa/Lagos. The disposable database fixture expects seven hospital feedback referrals and five performed PHC follow-ups among twenty eligible episodes, with repeated encounters, contact attempts, synthetic controls and an out-of-month control. Ten additional scenarios cover suppression boundaries. This comparison verifies the hosted calculation definition; signed-in reconciliation of chart, CSV and monthly draft on a known eligible dataset remains open.
+
 The following baseline records the broader release requirements reviewed on 21 November.
 
 | Requested area | Actual status | Remaining requirement |
