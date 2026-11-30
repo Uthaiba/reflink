@@ -51,7 +51,7 @@ export default function PublicHealthIntelligence() {
     anchor.click(); URL.revokeObjectURL(url);
   };
 
-  return <section className="dashboard-card" aria-labelledby="rphi-title">
+  return <section className="dashboard-card health-reports" aria-labelledby="rphi-title">
     <img className="official-document-logo" src="/reflink-logo.png" alt="" width="192" height="64" />
     <h2 id="rphi-title">REFLINK Public Health Intelligence</h2>
     <p>Institutional aggregate reports for authorized planning. These reports describe recorded referral activity, not population incidence, prevalence or confirmed outbreaks.</p>
@@ -67,12 +67,6 @@ export default function PublicHealthIntelligence() {
     {!report && !error && !loading && <p>Select a calendar month to retrieve the approved aggregate reports.</p>}
     {report && <>
       <p role="status">Period: {report.period.start} to {report.period.end}. Generated: {report.generatedAt}. Current or future months may be incomplete.</p>
-      <section className="aggregate-draft" aria-labelledby="monthly-draft-title">
-        <h3 id="monthly-draft-title">Monthly report draft</h3>
-        <p>Every numeric statement identifies its source RPC, row and field. This deterministic draft requires human review; it does not infer causes, diagnose or confirm outbreaks.</p>
-        <button type="button" className="secondary-button" onClick={downloadDraft}>Download draft for review</button>
-        <details><summary>Read the traceable draft</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{createAggregateDraft(report)}</pre></details>
-      </section>
       <label htmlFor="rphi-dataset">Report to explore</label>
       <select id="rphi-dataset" className="rphi-dataset" value={datasetKey}
         onChange={(event) => setDatasetKey(event.target.value)}>
@@ -90,6 +84,12 @@ export default function PublicHealthIntelligence() {
             <tbody>{dataset.rows.map((row, index) => <tr key={index}>{dataset.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}</tbody>
           </table></div>}
       </section>)}
+      <section className="aggregate-draft" aria-labelledby="monthly-draft-title">
+        <h3 id="monthly-draft-title">Monthly report draft</h3>
+        <p>Every numeric statement identifies its source RPC, row and field. This deterministic draft requires human review; it does not infer causes, diagnose or confirm outbreaks.</p>
+        <button type="button" className="secondary-button" onClick={downloadDraft}>Download draft for review</button>
+        <details><summary>Read the traceable draft</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{createAggregateDraft(report)}</pre></details>
+      </section>
       <section><h3>Indicator methodology</h3>
         <p>Counts use the server's month boundaries in Africa/Lagos and exclude synthetic referrals. Facility reporting coverage describes system participation, not service availability or catchment population. Positive counts below five, complementary cells and unverified suppression metadata are withheld. Multiple reports can introduce disclosure risks; do not combine outputs to recover suppressed values.</p>
         <p>Changes in volume may reflect recording or participation changes. They require human investigation and do not establish disease outbreaks.</p>

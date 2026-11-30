@@ -91,7 +91,7 @@ function AnalyticsDashboard() {
       : 0;
 
   return (
-    <>
+    <section className="referral-analytics" aria-label="Referral analytics">
       <div className="dashboard-actions">
         <button
           type="button"
@@ -430,7 +430,7 @@ function AnalyticsDashboard() {
           <code>is_test</code> field.
         </div>
       </div>
-    </>
+    </section>
   );
 }
 export default AnalyticsDashboard;

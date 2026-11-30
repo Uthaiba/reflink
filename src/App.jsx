@@ -27,6 +27,7 @@ import "./admin-dashboard-modern.css";
 import "./reflink-clinical-accessibility.css";
 import "./referral-print.css";
 import "./reflink-logo.css";
+import "./workspace-ui.css";
 
 function formatPatientAge(ageInMonths) {
   const months = Number(ageInMonths);
@@ -2249,7 +2250,7 @@ const handleSignIn = async () => {
       {screen === "login" && (
         <div className="login-page">
 
-          <div className="login-card">
+          <form className="login-card staff-sign-in" onSubmit={(event) => { event.preventDefault(); handleSignIn(); }}>
 
             <img className="official-login-logo" src="/reflink-logo.png" width="192" height="64" alt="REFLINK" />
 
@@ -2261,39 +2262,38 @@ const handleSignIn = async () => {
               Access your healthcare referral workspace.
             </p>
 
-            <label>
+            <label htmlFor="staff-email">
               Email Address
             </label>
 
             <input
-              type="email"
+              id="staff-email" autoComplete="username" type="email"
               placeholder="name@facility.org"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
 
-            <label>
+            <label htmlFor="staff-password">
               Password
             </label>
 
             <input
-              type="password"
+              id="staff-password" autoComplete="current-password" type="password"
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
 
             <button
-              type="button"
+              type="submit"
               className="primary-button full-width"
-              onClick={handleSignIn}
               disabled={loading}
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
 
             {loginError && (
-              <p className="login-error">
+              <p className="login-error" role="alert">
                 {loginError}
               </p>
             )}
@@ -2315,11 +2315,7 @@ const handleSignIn = async () => {
               ← Back to home
             </button>
 
-            <p className="demo-note">
-              Secure authentication powered by REFLINK.
-            </p>
-
-          </div>
+          </form>
 
         </div>
       )}

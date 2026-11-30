@@ -2817,7 +2817,7 @@ function AdminDashboard({
                 {adminLastSevenDays.map((item) => (
                   <div className="admin-bar-column" key={item.fullLabel} title={`${item.fullLabel}: ${item.count} referrals`}>
                     <span>{item.count}</span>
-                    <div className="admin-bar-track"><i style={{ height: `${Math.max((item.count / adminMaxDailyReferrals) * 100, item.count ? 12 : 4)}%` }} /></div>
+                    <div className="admin-bar-track"><i style={{ height: `${(item.count / adminMaxDailyReferrals) * 100}%` }} /></div>
                     <small>{item.label}</small>
                   </div>
                 ))}
