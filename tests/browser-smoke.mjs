@@ -343,6 +343,50 @@ try {
   for await (const chunk of await download.createReadStream()) chunks.push(chunk);
   assert.deepEqual(Buffer.concat(chunks), fileBytes);
   console.log("browser_phc_reopen_after_interrupted_attachment: passed");
+
+  // The server saves the POST, but both its response and the immediate
+  // reconciliation read are lost. Staff retry from the same populated form.
+  const destination = crypto.randomUUID();
+  let original;
+  let writes = 0;
+  let lookupAvailable = false;
+  await page.route("**/rest/v1/facilities?**", route =>
+    route.fulfill({json:[{id:destination,name:"Synthetic receiving facility"}]}));
+  await page.route("**/rest/v1/referrals?**", route => {
+    const request = route.request();
+    const query = new URL(request.url()).searchParams;
+    if (request.method() === "POST") {
+      writes++;
+      original ??= request.postDataJSON();
+      return route.abort("connectionreset");
+    }
+    if (!query.has("offline_client_id")) return route.fallback();
+    if (!original) return route.fulfill({json:[]});
+    assert.equal(query.get("offline_client_id"), "eq." + original.offline_client_id);
+    assert.equal(query.get("referring_user_id"), "eq." + original.referring_user_id);
+    if (!lookupAvailable) return route.fulfill({status:400,json:{message:"Synthetic lookup interruption"}});
+    return route.fulfill({json:[{id:"synthetic-saved-row",referral_number:original.referral_number}]});
+  });
+  await signIn(page);
+  await page.getByRole("button", {name:/New Referral/,exact:false}).filter({hasText:"+ New Referral"}).click();
+  const patient = page.locator('[name="patient_identifier"]');
+  await patient.fill("SYNTHETIC-RETRY-PHC");
+  await page.locator('[name="patient_age_months"]').fill("30");
+  await page.locator('[name="patient_sex"]').selectOption("other");
+  await page.locator('[name="chief_complaint"]').fill("Synthetic retry exercise");
+  await page.locator('[name="receiving_facility_id"]').selectOption(destination);
+  const submit = page.locator('form button[type="submit"]').last();
+  await submit.click();
+  await page.getByText(/Referral submission could not be confirmed/).waitFor();
+  assert.equal(await patient.inputValue(), "SYNTHETIC-RETRY-PHC");
+  lookupAvailable = true;
+  await submit.click();
+  const notice = page.getByText(/This referral was already saved/);
+  await notice.waitFor();
+  assert.ok((await notice.innerText()).includes("Saved reference: " + original.referral_number + "."));
+  assert.equal(writes, 1);
+  console.log("browser_phc_retry_shows_original_reference: passed");
+
 } finally {
   await browser?.close();
   await development.close();
