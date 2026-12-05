@@ -1,3 +1,5 @@
+import { facilityDirectory } from "../../lib/facilityDirectory.js";
+import PublicHealthIntelligence from "./PublicHealthIntelligence.jsx";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
 
@@ -36,6 +38,7 @@ function AdminDashboard({
       facility_type: "",
       state: "",
       lga: "",
+      ward: "",
       is_active: true,
     });
 
@@ -126,7 +129,7 @@ function AdminDashboard({
       } = await supabase
         .from("facilities")
         .select(
-          "id, name, facility_type, state, lga, is_active"
+          "id, name, facility_type, state, lga, ward, is_active"
         )
         .order("name");
 
@@ -351,6 +354,7 @@ function AdminDashboard({
       facility_type: "",
       state: "",
       lga: "",
+      ward: "",
       is_active: true,
     });
 
@@ -392,6 +396,7 @@ function AdminDashboard({
 
       lga:
         facility.lga || "",
+      ward: facility.ward || "",
 
       is_active:
         facility.is_active ?? true,
@@ -439,6 +444,7 @@ function AdminDashboard({
           facilityForm.lga.trim() ||
           null,
 
+        ward: facilityForm.ward.trim() || null,
         is_active:
           facilityForm.is_active,
       };
@@ -567,36 +573,9 @@ function AdminDashboard({
      ======================================================= */
 
   const filteredFacilities =
-    facilities.filter(
-      (facility) => {
-        const searchText =
-          facilitySearch
-            .toLowerCase()
-            .trim();
-
-        return (
-          facility.name
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.facility_type
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.state
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.lga
-            ?.toLowerCase()
-            .includes(
-              searchText
-            )
-        );
-      }
+    facilityDirectory(facilities).filter(facility =>
+      [facility.name, facility.ward, facility.lga, facility.state, facility.facility_type]
+        .some(value => value?.toLowerCase().includes(facilitySearch.trim().toLowerCase()))
     );
 
   /* =======================================================
@@ -999,7 +978,7 @@ function AdminDashboard({
               });
             }}
           >
-            + Add Facility
+            Manage facilities
           </button>
         </div>
 
@@ -1093,6 +1072,8 @@ function AdminDashboard({
                   Teaching Hospital
                 </option>
 
+                <option value="Private Hospital">Private Hospital</option>
+                <option value="Private Clinic">Private Clinic</option>
                 <option value="Clinic">
                   Clinic
                 </option>
@@ -1143,6 +1124,10 @@ function AdminDashboard({
               />
             </div>
 
+            <div>
+              <label htmlFor="facility-ward">Political ward</label>
+              <input id="facility-ward" name="ward" value={facilityForm.ward} onChange={handleFacilityFormChange} />
+            </div>
             <div>
               <label>
                 Status
@@ -1230,6 +1215,7 @@ function AdminDashboard({
                 facilities registered
                 in REFLINK.
               </p>
+              <p>The Executive Secretary of the Yobe State Primary Healthcare Management Board authorized the ward focal PHCC list for Yobe.</p>
             </div>
 
             <button
@@ -1263,7 +1249,7 @@ function AdminDashboard({
                   e.target.value
                 )
               }
-              placeholder="Search facility, type, state or LGA..."
+              placeholder="Search by facility, type, state, LGA or ward"
             />
           </div>
 
@@ -1325,9 +1311,7 @@ function AdminDashboard({
                   {filteredFacilities.map(
                     (facility) => (
                       <tr
-                        key={
-                          facility.id
-                        }
+                        key={facility.id || [facility.lga, facility.ward, facility.name].join("|")}
                       >
                         <td style={{
                           padding: "12px",
@@ -1336,7 +1320,7 @@ function AdminDashboard({
                             {
                               facility.name
                             }
-                          </strong>
+                          </strong><div>{facility.ward && facility.ward + " ward"}{!facility.id && " · Board directory entry"}</div>
                         </td>
 
                         <td style={{
@@ -1377,7 +1361,7 @@ function AdminDashboard({
                         <td style={{
                           padding: "12px",
                         }}>
-                          {facility.is_active
+                          {!facility.id ? "Awaiting REFLINK registration match" : facility.is_active
                             ? "🟢 Active"
                             : "🔴 Inactive"}
                         </td>
@@ -1392,7 +1376,7 @@ function AdminDashboard({
                               flexWrap: "wrap",
                             }}
                           >
-                            <button
+                            <button disabled={!facility.id}
                               type="button"
                               className="secondary-button"
                               onClick={() =>
@@ -1404,7 +1388,7 @@ function AdminDashboard({
                               Edit
                             </button>
 
-                            <button
+                            <button disabled={!facility.id}
                               type="button"
                               className={
                                 facility.is_active
@@ -1634,9 +1618,7 @@ function AdminDashboard({
                       facility
                     ) => (
                       <option
-                        key={
-                          facility.id
-                        }
+                        key={facility.id || [facility.lga, facility.ward, facility.name].join("|")}
                         value={
                           facility.id
                         }
@@ -2270,6 +2252,14 @@ function AdminDashboard({
      ANALYSIS HUB VIEW
      ======================================================= */
 
+  if (view === "public-health") {
+    return <>
+      <div className="dashboard-actions"><button type="button" className="secondary-button"
+        onClick={() => setView("home")}>← Back to Administration</button></div>
+      <PublicHealthIntelligence />
+    </>;
+  }
+
   if (view === "analysis") {
     return (
       <>
@@ -2643,7 +2633,7 @@ function AdminDashboard({
     <div className="admin-modern-shell">
       <aside className="admin-modern-sidebar" aria-label="Administration navigation">
         <div className="admin-sidebar-brand">
-          <div className="admin-sidebar-logo">R</div>
+          <div className="admin-sidebar-logo"><img src="/reflink-symbol.png" alt="" width="36" height="36" /></div>
           <div>
             <strong>REFLINK</strong>
             <span>Health Network</span>
@@ -2664,6 +2654,10 @@ function AdminDashboard({
           <button type="button" className={view === "analysis" ? "is-active" : ""} onClick={() => setView("analysis")}>
             <span className="admin-nav-icon">◫</span>
             <span>Analytics</span>
+          </button>
+          <button type="button" className={view === "public-health" ? "is-active" : ""} onClick={() => setView("public-health")}>
+            <span className="admin-nav-icon" aria-hidden="true">▦</span>
+            <span>Public Health Intelligence</span>
           </button>
           <button type="button" className={view === "analytics" ? "is-active" : ""} onClick={() => setView("analytics")}>
             <span className="admin-nav-icon">▥</span>
@@ -2694,26 +2688,29 @@ function AdminDashboard({
 
       <section className="admin-modern-content">
         <div className="admin-modern-topbar">
-          <div className="admin-modern-search">
-            <span>⌕</span>
-            <input
-              aria-label="Search administration"
-              placeholder="Search referrals, facilities, users..."
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && event.currentTarget.value.trim()) {
-                  setView("referrals");
-                }
-              }}
-            />
-          </div>
+          <form className="admin-modern-search" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            const query = String(fields.get("query")).trim();
+            if (fields.get("directory") === "users") {
+              setUserSearch(query);
+              setView("users");
+            } else {
+              setFacilitySearch(query);
+              setView("facilities");
+            }
+          }}>
+            <select aria-label="Directory to search" name="directory">
+              <option value="facilities">Facilities</option>
+              <option value="users">Users</option>
+            </select>
+            <input name="query" aria-label="Directory search" placeholder="Search directory" type="search" />
+            <button type="submit" className="secondary-button">Search</button>
+          </form>
           <div className="admin-topbar-actions">
             <span className={`admin-live-status ${adminSystemStatus === "Operational" ? "is-ok" : "is-attention"}`}><i /> {adminSystemStatus}</span>
             <button type="button" className="admin-icon-button" title="Refresh dashboard" onClick={() => { loadFacilities(); loadUsers(); loadReferrals(); }}>↻</button>
-            <button type="button" className="admin-topbar-user" aria-label="Administrator account">
-              <span className="admin-sidebar-avatar small">{(profile?.full_name || "AD").slice(0, 2).toUpperCase()}</span>
-              <span>{profile?.full_name || "Administrator"}</span>
-              <span>⌄</span>
-            </button>
+
           </div>
         </div>
 
@@ -2721,6 +2718,8 @@ function AdminDashboard({
           <button type="button" className={view === "home" ? "is-active" : ""} onClick={() => setView("home")}>Dashboard</button>
           <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} onClick={() => setView("referrals")}>Referrals</button>
           <button type="button" className={view === "analysis" ? "is-active" : ""} onClick={() => setView("analysis")}>Analytics</button>
+          <button type="button" onClick={() => setView("public-health")}>Public Health Intelligence</button>
+          <button type="button" onClick={() => setView("analytics")}>Referral Performance</button>
           <button type="button" className={view === "facilities" ? "is-active" : ""} onClick={() => setView("facilities")}>Facilities</button>
           <button type="button" className={view === "users" ? "is-active" : ""} onClick={() => setView("users")}>Users</button>
         </nav>
@@ -2728,12 +2727,11 @@ function AdminDashboard({
         <div className="admin-modern-main">
           <div className="admin-modern-heading">
             <div>
-              <span className="eyebrow">ADMINISTRATION / OVERVIEW</span>
-              <h2>Good evening, {profile?.full_name?.split(" ")[0] || "Administrator"}</h2>
-              <p>Here is the current operational picture across the REFLINK referral network.</p>
+              <h2>Referral network overview</h2>
+              <p>Review active referrals, facility participation and records that need attention.</p>
             </div>
             <button type="button" className="primary-button admin-primary-action" onClick={() => setView("facilities")}>
-              + Add Facility
+              Manage facilities
             </button>
           </div>
 
@@ -2804,7 +2802,7 @@ function AdminDashboard({
                 {adminLastSevenDays.map((item) => (
                   <div className="admin-bar-column" key={item.fullLabel} title={`${item.fullLabel}: ${item.count} referrals`}>
                     <span>{item.count}</span>
-                    <div className="admin-bar-track"><i style={{ height: `${Math.max((item.count / adminMaxDailyReferrals) * 100, item.count ? 12 : 4)}%` }} /></div>
+                    <div className="admin-bar-track"><i style={{ height: `${(item.count / adminMaxDailyReferrals) * 100}%` }} /></div>
                     <small>{item.label}</small>
                   </div>
                 ))}

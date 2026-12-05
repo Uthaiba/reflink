@@ -1,0 +1,637 @@
+[
+  {
+    "lga": "Bade",
+    "ward": "Dagona",
+    "name": "Dagona PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Gwiokura",
+    "name": "Gwiokura PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Lawan Musa",
+    "name": "Lawan Musa PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Sabon Gari",
+    "name": "Garin Lamido PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Sarkin Hausawa",
+    "name": "Sarkin Hausawa PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Sugum/Tagali",
+    "name": "Sugum PHCC"
+  },
+  {
+    "lga": "Bade",
+    "ward": "Zango",
+    "name": "Zango PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Bayamari",
+    "name": "Bayamari PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Danani Lawanti",
+    "name": "Turban Gida PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Dapchi",
+    "name": "Ibrahim Geidam PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Guba Dapso",
+    "name": "Guba PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Jawa Garun Dole",
+    "name": "Jawa PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Juluri Damnawa",
+    "name": "Juluri PHCC"
+  },
+  {
+    "lga": "Bursari",
+    "ward": "Kaliyari",
+    "name": "Kaliyari PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Bindigari/Pawari",
+    "name": "Forestry PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Damakasu",
+    "name": "Damakasu PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Damaturu/Central",
+    "name": "Mairi PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Gambir/Moduri",
+    "name": "Gambir PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Kalallawa/Gabai",
+    "name": "Gabai PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Kukareta/Warsala",
+    "name": "Kukareta PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Maisandari-Waziri Ibrahim",
+    "name": "Maisandari PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Murfa Kalam",
+    "name": "Murfa PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Nayinawa",
+    "name": "Nayinawa PHCC"
+  },
+  {
+    "lga": "Damaturu",
+    "ward": "Njiwaji/Gwange",
+    "name": "Gwange PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Fika Anze",
+    "name": "Fika PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Gadaka Shembire",
+    "name": "Gadaka PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Garu",
+    "name": "Kukar Gadu PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Gudi Dozi",
+    "name": "Godowoli PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Janga",
+    "name": "Gashaka PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Ngalda Dumbulwa",
+    "name": "Dumbulwa"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Mubi Fusami",
+    "name": "Mubi Fusami PHCC"
+  },
+  {
+    "lga": "Fika",
+    "ward": "Zangaya Mazawun",
+    "name": "Garin Ari PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Alagarno",
+    "name": "Alagarno PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Borno Kichi",
+    "name": "Borno Kichi PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Damagum A",
+    "name": "Damagum PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Daura A",
+    "name": "Daura PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Daura B",
+    "name": "Dogon Kuka PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Jajere",
+    "name": "Jajere PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Kayeri",
+    "name": "Kayeri PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Kollere/Kafaje",
+    "name": "Kollere PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Ngelzarma A",
+    "name": "Ngelzarma PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Ngelzarma B",
+    "name": "Ngelshengele PHCC"
+  },
+  {
+    "lga": "Fune",
+    "ward": "Mashio",
+    "name": "Mashio PHCC"
+  },
+  {
+    "lga": "Geidam",
+    "ward": "Asheikri",
+    "name": "Asheikri PHCC"
+  },
+  {
+    "lga": "Geidam",
+    "ward": "Balle",
+    "name": "Balle PHCC"
+  },
+  {
+    "lga": "Geidam",
+    "ward": "Hausari",
+    "name": "Low Cost PHCC"
+  },
+  {
+    "lga": "Geidam",
+    "ward": "Kusur",
+    "name": "Kusur PHCC"
+  },
+  {
+    "lga": "Geidam",
+    "ward": "Maanna",
+    "name": "Maanna PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Buni Gari",
+    "name": "Buni Gari PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Buni Yadi",
+    "name": "Buni Yadi PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Goniri",
+    "name": "Goniri PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Gujba",
+    "name": "Katarko PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Mandunari",
+    "name": "Gujba PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Mutai",
+    "name": "Mutai PHCC"
+  },
+  {
+    "lga": "Gujba",
+    "ward": "Wagir",
+    "name": "Wagir PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Bara",
+    "name": "Bara PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Bularafa",
+    "name": "Bularafa PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Bumsa",
+    "name": "Bumsa PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Dokshi",
+    "name": "Dokshi PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Gabai",
+    "name": "Gabai PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Gagure",
+    "name": "Gagure PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Njibulwa",
+    "name": "Njibulwa PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Ruhu",
+    "name": "Ruhu PHCC"
+  },
+  {
+    "lga": "Gulani",
+    "ward": "Tetteba",
+    "name": "Tetteba PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Buduwa",
+    "name": "Buduwa PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Gogaram",
+    "name": "Gogaram PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Jaba",
+    "name": "Jaba PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Jakusko",
+    "name": "Jakusko PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Jawur/Katamma",
+    "name": "Gasamu PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Lafiya Loiloi",
+    "name": "Lafiya PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Muguram",
+    "name": "Muguram PHCC"
+  },
+  {
+    "lga": "Jakusko",
+    "ward": "Zabudum/Dachia",
+    "name": "Amshi PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Garin Gawo",
+    "name": "Garin Gawo PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Gasma",
+    "name": "Gasma PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Jaji Maji",
+    "name": "Jajimaji PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Karasuwa Galu",
+    "name": "Karasuwa Galu PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Karasuwa Garun Guna",
+    "name": "Karasuwa Garun Guna PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Waro",
+    "name": "Waro PHCC"
+  },
+  {
+    "lga": "Karasuwa",
+    "ward": "Fajiganari",
+    "name": "Shekke PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Damai",
+    "name": "Damai PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Dole",
+    "name": "Dole PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Falimaram",
+    "name": "Falimaram PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Kukayasku",
+    "name": "Kukayasku PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Lamisu",
+    "name": "Lamisu PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Machina",
+    "name": "Machina PHCC"
+  },
+  {
+    "lga": "Machina",
+    "ward": "Taganama",
+    "name": "Taganama PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Chukuriwa",
+    "name": "Chukuriwa PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Darin Langawa",
+    "name": "Dagare PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Dazigau",
+    "name": "Dazigau PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Degubi",
+    "name": "Degubi PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Kukuri",
+    "name": "Kukuri PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Nangere",
+    "name": "Sabon Gari PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Duddaye",
+    "name": "Duddaye PHCC"
+  },
+  {
+    "lga": "Nangere",
+    "ward": "Watinani",
+    "name": "Watinani PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Balanguwa",
+    "name": "Balanguwa PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Bulabulin",
+    "name": "Bulabulin PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Dabule",
+    "name": "Dabule PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Dumsai",
+    "name": "Dumsai PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Hausari",
+    "name": "Hausari PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Majakura",
+    "name": "Majakura PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "SG Kanuri",
+    "name": "Bubari PHCC"
+  },
+  {
+    "lga": "Nguru",
+    "ward": "Tsohon Nguru",
+    "name": "Ngilewa PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Bare Bari",
+    "name": "Mazagane PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Bolewa A",
+    "name": "Potiskum PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Danchuwa",
+    "name": "Danchuwa PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Dogo Tebo",
+    "name": "Dogo Tebo PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Hausawa",
+    "name": "Hausawa Asibiti PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Mamudo",
+    "name": "Mamudo PHCC"
+  },
+  {
+    "lga": "Potiskum",
+    "ward": "Yerimaram",
+    "name": "Bulabulin PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Babbangida",
+    "name": "Babbangida PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Jumbam",
+    "name": "Jumbam PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Koriyel",
+    "name": "Koriyel PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Lantewa",
+    "name": "Lantewa PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Mandadawa",
+    "name": "Mandadawa PHCC"
+  },
+  {
+    "lga": "Tarmuwa",
+    "ward": "Shekau",
+    "name": "Shekau PHCC"
+  },
+  {
+    "lga": "Yunusari",
+    "ward": "Dilala/Kalgi",
+    "name": "Kalgi PHCC"
+  },
+  {
+    "lga": "Yunusari",
+    "ward": "Kafiya",
+    "name": "Kafiya PHCC"
+  },
+  {
+    "lga": "Yunusari",
+    "ward": "Toshia",
+    "name": "Toshia PHCC"
+  },
+  {
+    "lga": "Yunusari",
+    "ward": "Yunusari",
+    "name": "Yunusari PHCC"
+  },
+  {
+    "lga": "Yunusari",
+    "ward": "Zajibiriri/Dumbol",
+    "name": "Zajibiriri PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Bulatura",
+    "name": "Bulatura PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Gumshi",
+    "name": "Gumshi PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Guya",
+    "name": "Guya PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Jebuwa",
+    "name": "Jebuwa PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Maimalari",
+    "name": "Maimalari PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Mayori",
+    "name": "Mayori PHCC"
+  },
+  {
+    "lga": "Yusufari",
+    "ward": "Yusufari",
+    "name": "Yusufari PHCC"
+  }
+]
