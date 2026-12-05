@@ -1,3 +1,4 @@
+import { facilityDirectory } from "./lib/facilityDirectory.js";
 import { LanguageSwitcher, useLanguage } from "./lib/i18n.jsx";
 import HospitalFeedback from "./components/HospitalFeedback.jsx";
 import PhcFollowUp from "./components/PhcFollowUp.jsx";
@@ -2858,7 +2859,7 @@ provisional_diagnosis: "",
     const { data, error } = await supabase
       .from("facilities")
       .select(
-        "id, name, facility_type, state, lga, is_active"
+        "id, name, facility_type, state, lga, ward, is_active"
       )
       .eq("is_active", true)
       .order("name");
@@ -3973,16 +3974,13 @@ provisional_diagnosis: "",
             Select receiving facility
           </option>
 
-          {facilities.map(
-            (facility) => (
-              <option
-                key={facility.id}
-                value={facility.id}
-              >
-                {facility.name}
-              </option>
-            )
-          )}
+          {facilityDirectory(facilities).map(facility => (
+            <option key={facility.id || [facility.state,facility.lga,facility.ward,facility.name].join("|")}
+              value={facility.id || ""} disabled={!facility.id}>
+              {[facility.state, facility.lga, facility.ward, facility.name, facility.facility_type].filter(Boolean).join(" · ")}
+              {!facility.id && " — unavailable for referral"}
+            </option>
+          ))}
 
         </select>
 

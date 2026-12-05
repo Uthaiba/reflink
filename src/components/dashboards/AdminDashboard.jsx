@@ -1,3 +1,4 @@
+import { facilityDirectory } from "../../lib/facilityDirectory.js";
 import PublicHealthIntelligence from "./PublicHealthIntelligence.jsx";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
@@ -37,6 +38,7 @@ function AdminDashboard({
       facility_type: "",
       state: "",
       lga: "",
+      ward: "",
       is_active: true,
     });
 
@@ -127,7 +129,7 @@ function AdminDashboard({
       } = await supabase
         .from("facilities")
         .select(
-          "id, name, facility_type, state, lga, is_active"
+          "id, name, facility_type, state, lga, ward, is_active"
         )
         .order("name");
 
@@ -352,6 +354,7 @@ function AdminDashboard({
       facility_type: "",
       state: "",
       lga: "",
+      ward: "",
       is_active: true,
     });
 
@@ -393,6 +396,7 @@ function AdminDashboard({
 
       lga:
         facility.lga || "",
+      ward: facility.ward || "",
 
       is_active:
         facility.is_active ?? true,
@@ -440,6 +444,7 @@ function AdminDashboard({
           facilityForm.lga.trim() ||
           null,
 
+        ward: facilityForm.ward.trim() || null,
         is_active:
           facilityForm.is_active,
       };
@@ -568,36 +573,9 @@ function AdminDashboard({
      ======================================================= */
 
   const filteredFacilities =
-    facilities.filter(
-      (facility) => {
-        const searchText =
-          facilitySearch
-            .toLowerCase()
-            .trim();
-
-        return (
-          facility.name
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.facility_type
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.state
-            ?.toLowerCase()
-            .includes(
-              searchText
-            ) ||
-          facility.lga
-            ?.toLowerCase()
-            .includes(
-              searchText
-            )
-        );
-      }
+    facilityDirectory(facilities).filter(facility =>
+      [facility.name, facility.ward, facility.lga, facility.state, facility.facility_type]
+        .some(value => value?.toLowerCase().includes(facilitySearch.trim().toLowerCase()))
     );
 
   /* =======================================================
@@ -1094,6 +1072,8 @@ function AdminDashboard({
                   Teaching Hospital
                 </option>
 
+                <option value="Private Hospital">Private Hospital</option>
+                <option value="Private Clinic">Private Clinic</option>
                 <option value="Clinic">
                   Clinic
                 </option>
@@ -1144,6 +1124,10 @@ function AdminDashboard({
               />
             </div>
 
+            <div>
+              <label htmlFor="facility-ward">Political ward</label>
+              <input id="facility-ward" name="ward" value={facilityForm.ward} onChange={handleFacilityFormChange} />
+            </div>
             <div>
               <label>
                 Status
@@ -1231,6 +1215,7 @@ function AdminDashboard({
                 facilities registered
                 in REFLINK.
               </p>
+              <p>The Executive Secretary of the Yobe State Primary Healthcare Management Board authorized the ward focal PHCC list for Yobe.</p>
             </div>
 
             <button
@@ -1264,7 +1249,7 @@ function AdminDashboard({
                   e.target.value
                 )
               }
-              placeholder="Search facility, type, state or LGA..."
+              placeholder="Search by facility, type, state, LGA or ward"
             />
           </div>
 
@@ -1326,9 +1311,7 @@ function AdminDashboard({
                   {filteredFacilities.map(
                     (facility) => (
                       <tr
-                        key={
-                          facility.id
-                        }
+                        key={facility.id || [facility.lga, facility.ward, facility.name].join("|")}
                       >
                         <td style={{
                           padding: "12px",
@@ -1337,7 +1320,7 @@ function AdminDashboard({
                             {
                               facility.name
                             }
-                          </strong>
+                          </strong><div>{facility.ward && facility.ward + " ward"}{!facility.id && " · Board directory entry"}</div>
                         </td>
 
                         <td style={{
@@ -1378,7 +1361,7 @@ function AdminDashboard({
                         <td style={{
                           padding: "12px",
                         }}>
-                          {facility.is_active
+                          {!facility.id ? "Awaiting REFLINK registration match" : facility.is_active
                             ? "🟢 Active"
                             : "🔴 Inactive"}
                         </td>
@@ -1393,7 +1376,7 @@ function AdminDashboard({
                               flexWrap: "wrap",
                             }}
                           >
-                            <button
+                            <button disabled={!facility.id}
                               type="button"
                               className="secondary-button"
                               onClick={() =>
@@ -1405,7 +1388,7 @@ function AdminDashboard({
                               Edit
                             </button>
 
-                            <button
+                            <button disabled={!facility.id}
                               type="button"
                               className={
                                 facility.is_active
@@ -1635,9 +1618,7 @@ function AdminDashboard({
                       facility
                     ) => (
                       <option
-                        key={
-                          facility.id
-                        }
+                        key={facility.id || [facility.lga, facility.ward, facility.name].join("|")}
                         value={
                           facility.id
                         }
