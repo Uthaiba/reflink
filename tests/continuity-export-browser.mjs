@@ -46,7 +46,7 @@ try {
   await page.getByRole('button',{name:/Download Continuity.*CSV/}).click();
   const csv=await readFile(await (await download).path(),'utf8');
   assert.deepEqual(csv.split('\r\n').slice(-2),['"Hospital feedback sent","5"','"PHC follow-up performed","Suppressed / unavailable"']);
-  await page.getByText('Read the traceable draft', {exact:true}).click();
+  await page.getByText('View sources and full review draft', {exact:true}).click();
   const draft = await page.locator('.aggregate-draft pre').innerText();
   assert.ok(draft.includes('Hospital feedback sent: referral count = 5. [get_admin_continuity_milestones; row 1; field referral_count]'));
   assert.ok(!draft.includes('PHC follow-up performed'));
@@ -87,7 +87,7 @@ try {
     await page.getByRole('button', {name:/Download Continuity.*CSV/}).click();
     const text = await readFile(await (await pendingCsv).path(), 'utf8');
     assert.deepEqual(text.split('\r\n').slice(-2), rows.map((row, i) => `"${row.milestone}","${cells[i]}"`));
-    await page.getByText('Read the traceable draft', {exact:true}).click();
+    await page.getByText('View sources and full review draft', {exact:true}).click();
     const narrative = await page.locator('.aggregate-draft pre').innerText();
     for (const [i, row] of rows.entries()) {
       if (counts[i] === null) assert.ok(!narrative.includes(row.milestone));
