@@ -79,7 +79,7 @@ export default function PublicHealthIntelligence() {
         <h3>{dataset.title}</h3>
         {dataset.key === "continuity" && <p>Among referrals discharged in the selected month, each referral counts once for each documented milestone as of retrieval. A contact attempt alone does not count as a performed encounter.</p>}
         <button type="button" className="secondary-button" onClick={() => exportAggregate(dataset)}>Download {dataset.title} CSV</button>
-        <AggregateChart dataset={dataset} />
+        {dataset.rows.length > 1 && <AggregateChart dataset={dataset} />}
         {!dataset.rows.length ? <p>No aggregate rows are available for this period.</p> :
           <div className="table-wrapper rphi-table" role="region" aria-label={dataset.title + " data table"} tabIndex={0}><table>
             <caption>{dataset.title}; {report.period.start} to {report.period.end}</caption>
@@ -88,10 +88,65 @@ export default function PublicHealthIntelligence() {
           </table></div>}
       </section>)}
       <section className="aggregate-draft" aria-labelledby="monthly-draft-title">
-        <h3 id="monthly-draft-title">Monthly report draft</h3>
-        <p>Every numeric statement identifies its source RPC, row and field. This deterministic draft requires human review; it does not infer causes, diagnose or confirm outbreaks.</p>
-        <button type="button" className="secondary-button" onClick={downloadDraft}>Download draft for review</button>
-        <details><summary>Read the traceable draft</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{createAggregateDraft(report)}</pre></details>
+        <h3 id="monthly-draft-title">Monthly findings</h3>
+<p>
+  {report.period.start} to {report.period.end}
+  {" · Participating facilities · Draft for review"}
+</p>
+
+{report.datasets
+  .filter((dataset) => dataset.key === "volume")
+  .map((dataset) => {
+    const row = dataset.rows[0];
+    if (!row) {
+      return <p key={dataset.key}>No referral-volume summary was returned for this month.</p>;
+    }
+
+    const measures = [
+      ["Referrals recorded", "referral_count"],
+      ["Acknowledged", "acknowledged_count"],
+      ["Arrival confirmed", "arrival_confirmed_count"],
+      ["Assessment completed", "assessment_completed_count"],
+      ["Referral completed", "referral_completed_count"],
+    ];
+
+    return (
+      <div key={dataset.key} className="table-wrapper rphi-table">
+        <table>
+          <caption>Recorded referral milestones for the reporting month</caption>
+          <thead>
+            <tr><th scope="col">Measure</th><th scope="col">Count</th></tr>
+          </thead>
+          <tbody>
+            {measures.map(([title, field]) => (
+              <tr key={field}>
+                <th scope="row">{title}</th>
+                <td>{display(row[field])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  })}
+
+<h4>Review notes</h4>
+<ul>
+  <li>Check whether participating facilities recorded all expected referral updates.</li>
+  <li>Review missing milestones before drawing conclusions about patient outcomes.</li>
+  <li>Keep withheld counts confidential when sharing this report.</li>
+</ul>
+
+<details>
+  <summary>View sources and full review draft</summary>
+  <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+    {createAggregateDraft(report)}
+  </pre>
+</details>
+
+<button type="button" className="secondary-button" onClick={downloadDraft}>
+  Download draft for review
+</button>
       </section>
       <section><h3>Indicator methodology</h3>
         <p>Coverage depends on participation, recording completeness and referral selection. These reports describe recorded referrals. Missing and suppressed counts are distinct from zero. Review disclosure risk before sharing externally.</p>
