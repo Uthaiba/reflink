@@ -1576,7 +1576,7 @@ const handleSignIn = async () => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "INITIAL_SESSION" && session?.user && authEpoch.current === 0 &&
+      if (event === "INITIAL_SESSION" && performance.getEntriesByType("navigation")[0]?.type === "reload" && session?.user && authEpoch.current === 0 &&
           !location.hash.includes("type=recovery") && !location.search.includes("type=recovery")) {
         const epoch = authEpoch.current;
         setTimeout(async () => {
