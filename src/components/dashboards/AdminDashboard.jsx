@@ -14,7 +14,17 @@ function AdminDashboard({
   formatPatientAge,
   getStatusLabel,
 }) {
-  const [view, setView] = useState("home");
+  const key = "reflink.admin.view." + profile.id;
+  const [view, setView] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(key);
+      if (["facilities","users","public-health","analysis","referrals","active-referrals"].includes(saved)) return saved;
+    } catch { /* Browser storage disabled */ }
+    return "home";
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(key, view); } catch { /* Optional navigation preference */ }
+  }, [key, view]);
 
   /* =======================================================
      FACILITIES
@@ -382,7 +392,7 @@ function AdminDashboard({
   const startEditFacility = (
     facility
   ) => {
-    setEditingFacility(facility);
+    setEditingFacility(facility.id ? facility : null);
 
     setFacilityForm({
       name:
@@ -1376,7 +1386,7 @@ function AdminDashboard({
                               flexWrap: "wrap",
                             }}
                           >
-                            <button disabled={!facility.id}
+                            <button
                               type="button"
                               className="secondary-button"
                               onClick={() =>
@@ -1385,10 +1395,10 @@ function AdminDashboard({
                                 )
                               }
                             >
-                              Edit
+                              {facility.id ? "Edit" : "Register facility"}
                             </button>
 
-                            <button disabled={!facility.id}
+                            {facility.id && <button
                               type="button"
                               className={
                                 facility.is_active
@@ -1404,7 +1414,7 @@ function AdminDashboard({
                               {facility.is_active
                                 ? "Deactivate"
                                 : "Activate"}
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

@@ -1433,32 +1433,8 @@ function App() {
    LOGIN / AUTHENTICATION
    ========================================================= */
 
-const handleSignIn = async () => {
-  setLoginError("");
-  setLoading(true);
-
-  try {
-    // 1. Authenticate with Supabase
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-    if (error) {
-      setLoginError(error.message);
-      return;
-    }
-
-    const user = data?.user;
-
-    if (!user) {
-      setLoginError(
-        "Authentication succeeded, but no user account was returned."
-      );
-      return;
-    }
-
+const authEpoch = useRef(0);
+const openProfile = async (user, epoch) => {
     // 2. Load REFLINK profile
     const {
       data: userProfile,
@@ -1471,6 +1447,7 @@ const handleSignIn = async () => {
       .eq("id", user.id)
       .single();
 
+    if (epoch !== authEpoch.current) return;
     if (profileError || !userProfile) {
       console.error(
         "Profile loading error:",
@@ -1550,6 +1527,36 @@ const handleSignIn = async () => {
     // 7. Open dashboard
     setScreen("dashboard");
 
+};
+const handleSignIn = async () => {
+  const epoch = ++authEpoch.current;
+  setLoginError("");
+  setLoading(true);
+
+  try {
+    // 1. Authenticate with Supabase
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+    if (error) {
+      setLoginError(error.message);
+      return;
+    }
+
+    const user = data?.user;
+
+    if (!user) {
+      setLoginError(
+        "Authentication succeeded, but no user account was returned."
+      );
+      return;
+    }
+
+    setPassword("");
+    await openProfile(user, epoch);
   } catch (error) {
     console.error(
       "Unexpected authentication error:",
@@ -1568,7 +1575,22 @@ const handleSignIn = async () => {
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION" && performance.getEntriesByType("navigation")[0]?.type === "reload" && session?.user && authEpoch.current === 0 &&
+          !location.hash.includes("type=recovery") && !location.search.includes("type=recovery")) {
+        const epoch = authEpoch.current;
+        setTimeout(async () => {
+          if (epoch !== authEpoch.current) return;
+          try {
+            const {data, error} = await supabase.auth.getUser();
+            if (epoch !== authEpoch.current || error || data?.user?.id !== session.user.id) return;
+            await openProfile(data.user, epoch);
+          } catch {
+            if (epoch === authEpoch.current) setLoginError("Unable to resume. Check your connection and sign in again.");
+          }
+        }, 0);
+      }
+      if (event === "SIGNED_OUT" || event === "PASSWORD_RECOVERY") authEpoch.current++;
       if (event === "SIGNED_OUT") {
         setRole(null);
         setProfile(null);
@@ -3414,7 +3436,8 @@ provisional_diagnosis: "",
         </div>
       )}
 
-      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED === "true" && <EncryptedDraftPanel
+      <h2>Offline referral · Save or print a draft, then submit when connected</h2>
+      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
         ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading}
         getDraft={() => ({
           form, clientSubmissionId: clientSubmissionId.current, diagnosisEntries,
