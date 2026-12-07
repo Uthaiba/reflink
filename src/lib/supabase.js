@@ -5,5 +5,6 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const supabase = createClient(
   supabaseUrl,
-  supabaseAnonKey
+  supabaseAnonKey,
+  { global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) } }
 );
