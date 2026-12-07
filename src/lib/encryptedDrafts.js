@@ -83,3 +83,26 @@ export function restoreDraftData(data, template) {
       return value;
     })};
 }
+
+// Remove expired envelopes even when the original user never returns.
+export function purgeExpiredDrafts(storage, now = Date.now()) {
+  try {
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const key = storage.key(i);
+      if (!key?.startsWith(draftStorageKey(""))) continue;
+      try {
+        const row = JSON.parse(storage.getItem(key));
+        if (row?.version === VERSION && Number.isSafeInteger(row.expiresAt) &&
+            row.expiresAt <= now && key === draftStorageKey(row.ownerId)) storage.removeItem(key);
+      } catch { /* Preserve unreadable entries for recovery. */ }
+    }
+  } catch { /* Device storage unavailable. */ }
+}
+if (typeof window !== "undefined") {
+  const purge = () => {
+    try { purgeExpiredDrafts(window.localStorage); } catch { /* Storage blocked */ }
+  };
+  purge();
+  window.addEventListener("focus", purge);
+  window.setInterval(purge, 60000);
+}
