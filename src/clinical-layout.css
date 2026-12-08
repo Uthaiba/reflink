@@ -1,0 +1,31 @@
+@media screen {
+  html:root { color-scheme:light; --text:#435962; --text-h:#183a43; --bg:white; --accent:#006655; font:16px/1.5 system-ui,"Segoe UI",sans-serif; letter-spacing:normal }
+  body #root { width:100%; max-width:none; border:none; text-align:start }
+  #root :is(.home-page,.dashboard-page,.login-page,.new-referral-page) { background:#f4f7f7; color:#193942 }
+  #root .home-page .redesigned-hero { width:min(92%,1152px); display:grid; grid-template-columns:1.12fr 1fr; gap:5%; min-height:0; padding:clamp(36px,6vw,84px) 0; text-align:left; background:none }
+  #root .redesigned-hero .hero-content { text-align:start; padding:0; min-width:0 }
+  #root .redesigned-hero h2 { font:650 clamp(2rem,4vw,3.5rem)/1.1 system-ui; letter-spacing:-.035em; color:#143942; margin:14px 0 }
+  #root .hero-content .hero-text { font-size:1.1rem; line-height:1.6; max-width:46ch; margin:0 0 24px; color:#405963 }
+  #root .hero-actions { justify-content:flex-start; flex-wrap:wrap }
+  #root .handover-guide { text-align:start; background:white; border:1px solid #cbdad9; border-top:4px solid #006655; padding:clamp(18px,2.3vw,32px); color:#163944; min-width:0 }
+  #root .handover-guide h3 { font:650 1.25rem/1.35 system-ui; margin:0 0 12px; letter-spacing:normal }
+  #root .handover-guide ol { margin:0; padding:0; list-style:decimal-leading-zero inside }
+  #root .handover-guide li { padding:12px 0; border-top:1px solid #dce6e6 }
+  #root .handover-guide li::marker { color:#006655; font-weight:600 }
+  #root .handover-guide p { font:400 1rem/1.5 system-ui; color:#405963; margin:5px 0 10px }
+  #root .handover-guide li p { margin:3px 0 0 1.8rem }
+  #root :is(.dashboard-card,.admin-kpi-card,.admin-chart-card,.admin-table-card,.step-card,.staff-sign-in,.aggregate-draft,.aggregate-chart) { background:#fff; color:#173841; border:1px solid #d3dfdf; border-radius:6px; box-shadow:none; transform:none; text-align:start }
+  #root :is(.dashboard-page,.login-page,.home-page,.new-referral-page) :is(button,input,select,textarea) { border-radius:5px; box-shadow:none; font-family:inherit; letter-spacing:normal }
+  #root :is(.primary-button,.hero-primary,.login-button) { background:#006655; color:white; min-height:44px }
+  #root :is(.primary-button,.hero-primary,.login-button):enabled:hover { background:#004a3f; transform:none }
+  #root :is(.dashboard-card,.admin-modern-main) :is(th,td) { text-align:start; padding:12px 14px; line-height:1.45; font-size:.925rem; border-bottom:1px solid #dce5e5 }
+  #root :is(.dashboard-card,.admin-modern-main) th { background:#edf3f3; color:#28484e; text-transform:none; letter-spacing:normal; font-weight:650 }
+  #root .health-reports :is(p,li,summary) { font-size:1rem; line-height:1.6; max-width:78ch }
+  #root .health-reports summary { cursor:pointer; font-weight:600; padding-block:10px }
+  #root :focus-visible { outline:3px solid #1267a6; outline-offset:3px }
+  @media(max-width:780px) {
+    #root .home-page .redesigned-hero, #root .home-page .platform-section { grid-template-columns:minmax(0,1fr); gap:24px }
+    #root .hero-actions button { width:100% }
+    #root :is(input,select,textarea) { font-size:16px; max-width:100% }
+  }
+}
