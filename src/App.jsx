@@ -2116,7 +2116,7 @@ const handleSignIn = async () => {
             </h2>
 
             <p>
-              Access your healthcare referral workspace.
+              Use the email address registered by your facility.
             </p>
 
             <label htmlFor="staff-email">
@@ -4265,6 +4265,7 @@ function PHCStaffDashboard({ onNewReferral }) {
           ===================================================== */}
 
       <div className="dashboard-actions">
+        <h2>Outgoing referrals</h2>
 
         <button
           type="button"
@@ -6258,6 +6259,7 @@ const handleStartAssessment = async (referralId) => {
       </p>}
 
       <div className="dashboard-actions">
+        <h2>Receiving facility</h2>
 
         <button
           type="button"
