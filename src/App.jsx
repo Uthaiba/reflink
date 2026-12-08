@@ -29,6 +29,7 @@ import "./reflink-clinical-accessibility.css";
 import "./referral-print.css";
 import "./reflink-logo.css";
 import "./workspace-ui.css";
+import "./clinical-layout.css";
 
 function formatPatientAge(ageInMonths) {
   const months = Number(ageInMonths);
@@ -1807,21 +1808,9 @@ const handleSignIn = async () => {
       <section className="hero redesigned-hero">
         <div className="hero-content">
 
-          <span className="eyebrow">
-            DIGITAL HEALTH • CLOSED-LOOP REFERRAL
-          </span>
-
-          <h2>
-            {t("hero")}
-          </h2>
-
-          <p className="hero-text">
-            REFLINK is a digital referral coordination platform that
-            helps healthcare facilities securely transfer patient
-            information, track referrals, confirm arrival, and close
-            the referral loop with clinical feedback.
-          </p>
-
+          <span className="eyebrow">Yobe State · REFLINK</span>
+          <h2>{language.lang === "ha" ? t("hero") : "Patient referrals"}</h2>
+          <p className="hero-text">{language.lang === "ha" ? "Shiga don aika takardar tura mara lafiya, tabbatar da isowa ko bayar da rahoto." : "Sign in to send a referral, confirm a patient’s arrival or return clinical feedback to the referring facility."}</p>
           <div className="hero-actions">
             <button
               type="button"
@@ -1845,130 +1834,19 @@ const handleSignIn = async () => {
             </button>
           </div>
 
-          <div className="trust-row">
-            <div>
-              <strong>01</strong>
-              <span>Secure Referral</span>
-            </div>
-
-            <div>
-              <strong>02</strong>
-              <span>Real-Time Tracking</span>
-            </div>
-
-            <div>
-              <strong>03</strong>
-              <span>Arrival Confirmation</span>
-            </div>
-
-            <div>
-              <strong>04</strong>
-              <span>Clinical Feedback</span>
-            </div>
           </div>
-
-        </div>
-
-        {/* ================= REFERRAL VISUAL ================= */}
-
-        <div className="hero-visual">
-
-          <div className="network-card">
-
-            <div className="network-header">
-              <div>
-                <span className="live-dot"></span>
-                LIVE REFERRAL NETWORK
-              </div>
-
-              <span className="network-status">
-                ACTIVE
-              </span>
-            </div>
-
-            <div className="network-body">
-
-              <div className="network-node">
-                <div className="node-icon phc">
-                  PHC
-                </div>
-
-                <div>
-                  <strong>Primary Health Centre</strong>
-                  <small>Referral initiated</small>
-                </div>
-
-                <span className="node-check">✓</span>
-              </div>
-
-              <div className="network-line">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-
-              <div className="network-node">
-                <div className="node-icon hospital">
-                  H
-                </div>
-
-                <div>
-                  <strong>Receiving Hospital</strong>
-                  <small>Referral acknowledged</small>
-                </div>
-
-                <span className="node-check">✓</span>
-              </div>
-
-              <div className="network-line">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-
-              <div className="network-node">
-                <div className="node-icon feedback">
-                  ✓
-                </div>
-
-                <div>
-                  <strong>Clinical Feedback</strong>
-                  <small>Referral loop completed</small>
-                </div>
-
-                <span className="node-check">✓</span>
-              </div>
-
-            </div>
-
-            <div className="network-footer">
-              <div>
-                <small>REFERRAL STATUS</small>
-                <strong>Connected & Tracked</strong>
-              </div>
-
-              <span>ACTIVE</span>
-            </div>
-
-          </div>
-
-          <div className="floating-card floating-card-one">
-            <span>●</span>
-            <div>
-              <strong>Patient Arrival</strong>
-              <small>Confirmed</small>
-            </div>
-          </div>
-
-          <div className="floating-card floating-card-two">
-            <span>✓</span>
-            <div>
-              <strong>Referral Closed</strong>
-              <small>Feedback received</small>
-            </div>
-          </div>
-
-        </div>
+        <aside className="handover-guide">
+          <h3>{language.lang === "ha" ? "Matakan tura mara lafiya" : "Who does what"}</h3>
+          <ol>{(language.lang === "ha" ? [
+            ["Cibiyar farko","A rubuta dalilin tura mara lafiya da inda za a tura shi."],
+            ["Asibitin da zai karɓa","A tabbatar da karɓar saƙo da isowar mara lafiya."],
+            ["Bibiyar mara lafiya","A mayar da rahoto ga cibiyar farko don ci gaba da kulawa."]
+          ] : [
+            ["Referring team","Record the reason, urgency and destination."],
+            ["Receiving team","Acknowledge the referral and confirm arrival."],
+            ["Follow-up","Return clinical feedback so the referring team can plan the next visit."]
+          ]).map(([title,detail]) => <li key={title}><strong>{title}</strong><p>{detail}</p></li>)}</ol>
+        </aside>
       </section>
 
 
@@ -2124,55 +2002,11 @@ const handleSignIn = async () => {
 
         </div>
 
-        <div className="platform-panel">
-
-          <div className="panel-top">
-            <span>REFLINK WORKSPACE</span>
-            <span className="panel-live">● LIVE</span>
-          </div>
-
-          <div className="mini-dashboard">
-
-            <div className="mini-stat">
-              <small>ACTIVE REFERRALS</small>
-              <strong>24</strong>
-            </div>
-
-            <div className="mini-stat">
-              <small>ACKNOWLEDGED</small>
-              <strong>18</strong>
-            </div>
-
-            <div className="mini-stat">
-              <small>COMPLETED</small>
-              <strong>12</strong>
-            </div>
-
-          </div>
-
-          <div className="mini-referral">
-
-            <div className="mini-referral-top">
-              <span>REF-2026-001245</span>
-              <span>ACTIVE</span>
-            </div>
-
-            <strong>Primary Health Centre → Receiving Hospital</strong>
-
-            <div className="progress-track">
-              <span></span>
-            </div>
-
-            <div className="progress-labels">
-              <span>Sent</span>
-              <span>Acknowledged</span>
-              <span>Arrival</span>
-              <span>Feedback</span>
-            </div>
-
-          </div>
-
-        </div>
+        <aside className="handover-guide">
+          <h3>When the connection drops</h3>
+          <p>Keep the referral form open. On a private device, save an encrypted draft or print the draft for handover.</p>
+          <p>Drafts expire after 24 hours and exclude attachments. Reconnect, check the referral list and submit any unsent referral.</p>
+        </aside>
       </section>
 
 
