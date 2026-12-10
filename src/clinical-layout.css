@@ -62,3 +62,42 @@
     #root .admin-modern-shell .admin-modern-topbar { padding:12px; flex-wrap:wrap }
   }
 }
+
+@media screen {
+  #root .home-page { background:white!important }
+  #root .home-page .redesigned-hero { margin:auto; align-items:center; gap:clamp(24px,5vw,72px); background:white!important }
+  #root .home-page .redesigned-hero h2, #root .staff-context h2 { font:500 clamp(2.4rem,5vw,4.7rem)/1.06 Georgia,serif!important; letter-spacing:-.04em!important; margin:18px 0!important }
+  #root .home-page .redesigned-hero h2 { color:#103745!important }
+  #root .home-page .handover-guide { border:0; border-left:4px solid #097866; background:#eff6f4 }
+  #root .home-page .handover-guide li { list-style:none; position:relative; padding-left:24px }
+  #root .handover-guide li::before { content:""; position:absolute; left:0; top:19px; width:9px; height:9px; background:#097866; border-radius:50% }
+  #root .handover-guide li p { margin-left:0 }
+  #root .home-page :is(.step-icon,.final-cta .eyebrow), #root .home-page .step-card::before { display:none!important }
+  #root .home-page .step-card { border:0!important; border-top:2px solid #137663!important; border-radius:0!important; padding:18px 0!important; box-shadow:none!important; transform:none!important }
+  #root .home-page .step-number { position:static!important; font:600 1rem system-ui!important; color:#006655!important; opacity:1!important; background:none!important }
+  #root .home-page .final-cta { background:#103745!important; border-radius:0!important; padding:32px 5%!important }
+  #root .final-cta :is(h2,p) { color:white!important; margin:6px 0!important }
+  #root .login-page.staff-entry { grid-template-columns:minmax(0,390px) minmax(0,420px); justify-content:center; align-items:stretch; align-content:center; background:#eef3f4!important }
+  #root .staff-context { background:#103745; padding:clamp(24px,4vw,48px); display:flex; flex-direction:column; justify-content:center; text-align:left }
+  #root .staff-context h2 { color:white!important; font-size:clamp(2.3rem,4vw,3.5rem)!important }
+  #root .staff-context span { color:#9de3d2; font-weight:600 }
+  #root .staff-context p { color:#e2eff1; line-height:1.65; margin:0 }
+  #root .staff-entry .staff-sign-in { border:1px solid #cedbdd!important; border-radius:0!important; margin:0!important; box-shadow:none!important; background:white!important }
+  #root .staff-sign-in::before,#root .admin-sidebar-nav .admin-nav-icon { display:none!important }
+  #root .admin-sidebar-nav button { display:flex!important; text-align:left; padding:12px 14px!important; border-radius:3px!important; color:#edf7fa!important; font-size:.95rem!important }
+  #root .admin-sidebar-nav button.is-active { background:#135956!important; box-shadow:inset 4px 0 #82dfc8!important }
+  #root .admin-modern-main :is(.admin-chart-card,.admin-table-card,.admin-kpi-card),#root .dashboard-page .dashboard-card { box-shadow:none!important; border-radius:4px!important; background:white!important }
+  #root .dashboard-page .stats-grid .stat-card { background:white!important; border-radius:0!important; box-shadow:none!important; transform:none!important }
+  #root .dashboard-page .stats-grid button[aria-pressed=true] { background:#dff1eb!important; box-shadow:inset 0 -4px #006655!important }
+  #root .dashboard-page .stats-grid button:hover { background:#eef7f5!important }
+  #root .dashboard-page .stats-grid div.stat-card { cursor:default; border-top:3px solid #426578!important }
+  #root .dashboard-page .stats-grid .stat-card span { color:#264955!important; font-size:.9375rem!important; letter-spacing:normal!important; text-transform:none!important }
+  #root .dashboard-page .stats-grid .stat-card strong { color:#103745!important }
+  @media(max-width:760px) {
+    #root .login-page.staff-entry { grid-template-columns:minmax(0,420px); padding:18px 12px!important }
+    #root .staff-context { padding:14px 20px }
+    #root .staff-context h2 { display:none }
+    #root .staff-context p { font-size:.925rem }
+    #root .home-page .steps-grid { grid-template-columns:1fr!important }
+  }
+}

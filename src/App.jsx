@@ -1836,7 +1836,7 @@ const handleSignIn = async () => {
 
           </div>
         <aside className="handover-guide">
-          <h3>{language.lang === "ha" ? "Matakan tura mara lafiya" : "Who does what"}</h3>
+          <h3>{language.lang === "ha" ? "Matakan tura mara lafiya" : "Referral handover"}</h3>
           <ol>{(language.lang === "ha" ? [
             ["Cibiyar farko","A rubuta dalilin tura mara lafiya da inda za a tura shi."],
             ["Asibitin da zai karɓa","A tabbatar da karɓar saƙo da isowar mara lafiya."],
@@ -1847,25 +1847,6 @@ const handleSignIn = async () => {
             ["Follow-up","Return clinical feedback so the referring team can plan the next visit."]
           ]).map(([title,detail]) => <li key={title}><strong>{title}</strong><p>{detail}</p></li>)}</ol>
         </aside>
-      </section>
-
-
-      {/* ================= TRUST STRIP ================= */}
-
-      <section className="trust-strip">
-        <div>
-          <strong>ONE CONNECTED WORKFLOW</strong>
-          <span>
-            From referral initiation to clinical feedback.
-          </span>
-        </div>
-
-        <div className="trust-points">
-          <span>✓ Secure</span>
-          <span>✓ Trackable</span>
-          <span>✓ Accountable</span>
-          <span>✓ Patient-centred</span>
-        </div>
       </section>
 
 
@@ -1881,9 +1862,7 @@ const handleSignIn = async () => {
           </span>
 
           <h2>
-            A referral should never disappear
-            <br />
-            after it leaves your facility.
+            From referral to follow-up
           </h2>
 
           <p>
@@ -2020,15 +1999,11 @@ const handleSignIn = async () => {
           </span>
 
           <h2>
-            Make every referral
-            <br />
-            count.
+            Staff access
           </h2>
 
           <p>
-            Give healthcare teams the visibility they need
-            to coordinate referrals and follow patients
-            across facilities.
+            Sign in with your registered facility email.
           </p>
         </div>
 
@@ -2105,8 +2080,12 @@ const handleSignIn = async () => {
           ===================================================== */}
 
       {screen === "login" && (
-        <div className="login-page">
-
+        <div className="login-page staff-entry">
+          <aside className="staff-context">
+            <span>REFLINK / Yobe State</span>
+            <h2>{language.lang === "ha" ? "Tura mara lafiya" : "Patient referrals"}</h2>
+            <p>{language.lang === "ha" ? "Bayan ka shiga, ka tabbatar da sunan cibiyar ka." : "After signing in, check your facility name before opening a referral."}</p>
+          </aside>
           <form className="login-card staff-sign-in" onSubmit={(event) => { event.preventDefault(); handleSignIn(); }}>
 
             <img className="official-login-logo" src="/reflink-logo.png" width="192" height="64" alt="REFLINK" />
@@ -2116,7 +2095,7 @@ const handleSignIn = async () => {
             </h2>
 
             <p>
-              Use the email address registered by your facility.
+              Enter your registered staff email and password.
             </p>
 
             <label htmlFor="staff-email">
@@ -4316,7 +4295,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "all"}
           onClick={() =>
             handleFilterClick(
               "all"
@@ -4336,7 +4315,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "sent"}
           onClick={() =>
             handleFilterClick(
               "sent"
@@ -4356,7 +4335,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "acknowledged"}
           onClick={() =>
             handleFilterClick(
               "acknowledged"
@@ -4376,7 +4355,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "patient_arrived"}
           onClick={() =>
             handleFilterClick(
               "patient_arrived"
@@ -4396,7 +4375,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "under_assessment"}
           onClick={() =>
             handleFilterClick(
               "under_assessment"
@@ -4416,7 +4395,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "admitted"}
           onClick={() =>
             handleFilterClick(
               "admitted"
@@ -4436,7 +4415,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         <button
           type="button"
-          className="stat-card"
+          className="stat-card" aria-pressed={activeFilter === "discharged"}
           onClick={() =>
             handleFilterClick(
               "discharged"
