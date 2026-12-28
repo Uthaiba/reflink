@@ -15,15 +15,15 @@ export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restor
     setBusy(true);setError("");setMessage("");
     try{
       if(action==="save"){
-        const encrypted=await encryptDraft(ownerId,draftId,getDraft(),passphrase);
+        const encrypted=await encryptDraft(ownerId,draftId,await getDraft(),passphrase);
         setSelected(storeDeviceDraft(localStorage,ownerId,encrypted));
-        setMessage("Encrypted draft saved on this device for up to 24 hours. It has not been submitted. Files are excluded.");
+        setMessage("Encrypted draft saved on this device for up to 24 hours. It has not been submitted. Keep original documents.");
       }else if(action==="restore"){
         if(!slot)throw new Error("No saved draft.");
         const encrypted=JSON.parse(localStorage.getItem(slot));
         const data=await decryptDraft(encrypted,ownerId,passphrase);
         if(window.confirm("Replace the current unsaved form with this saved draft?")){
-          restoreDraft(data);
+          await restoreDraft(data);
           setMessage("Draft restored. Review all clinical details and submit manually when connected.");
         }
       }else{
@@ -33,12 +33,12 @@ export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restor
         setMessage("Encrypted draft removed from this browser.");
       }
     }catch{
-      setError("Draft action could not be completed. Check the passphrase, account, expiry and available browser storage. Your current form has not been cleared.");
+      setError("Draft action could not be completed. Check the passphrase, account, expiry, file type, 64 KiB attachment limit and available browser storage. Your current form has not been cleared.");
     }finally{setBusy(false);setPassphrase("");}
   };
   return <section className="dashboard-card" aria-labelledby="encrypted-draft-heading">
     <h3 id="encrypted-draft-heading">Encrypted device draft</h3>
-    <p>Optional, for a private device. Up to five drafts per account; saving the same referral updates its draft. A separate passphrase is required to restore it. Files are excluded, and the draft expires after 24 hours. Remove it after a confirmed submission.</p>
+    <p>Optional, for a private device. Up to five drafts per account; saving the same referral updates its draft. A separate passphrase is required to restore it. Attachments are limited to 64 KiB total and the entire draft must fit the storage limit. Keep original documents. Drafts expire after 24 hours. Remove it after a confirmed submission.</p>
     <p>A device draft is not a referral submission. Use your facility's approved offline procedure when connectivity is unavailable.</p>
     <label htmlFor="device-draft-selection">Saved device drafts ({drafts.length})</label>
     <select id="device-draft-selection" value={slot} disabled={busy||disabled||!drafts.length} onChange={event=>setSelected(event.target.value)}>

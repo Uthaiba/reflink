@@ -1,3 +1,4 @@
+import { validateInvestigationFileContent } from "./investigationAttachments.js";
 const VERSION = 1;
 const TTL = 24 * 60 * 60 * 1000;
 const ITERATIONS = 310000;
@@ -152,4 +153,38 @@ export function clearConfirmedDraft(storage, snapshot) {
   for (const { slot, raw } of snapshot) {
     if (storage.getItem(slot) === raw) storage.removeItem(slot);
   }
+}
+
+// Keep attachments inside the same authenticated envelope and storage quota.
+const MAX_DRAFT_FILE_BYTES = 64 * 1024;
+export async function serializeDraftInvestigations(records) {
+  let total = 0;
+  return Promise.all(records.map(async ({result_file, result_file_path, result_file_name, result_file_type, result_file_size, ...clinical}) => {
+    if (!result_file) return clinical;
+    total += result_file.size;
+    if (total > MAX_DRAFT_FILE_BYTES) throw new Error("Offline attachments exceed 64 KiB total.");
+    await validateInvestigationFileContent(result_file);
+    return {...clinical, offlineFile: {name: result_file.name, type: result_file.type,
+      bytes: encode(new Uint8Array(await result_file.arrayBuffer()))}};
+  }));
+}
+
+export async function restoreDraftWithFiles(data, template) {
+  const restored = restoreDraftData(data, template);
+  let total = 0;
+  for (const [index, record] of data.investigations.entries()) {
+    const saved = record.offlineFile;
+    if (saved === undefined) continue;
+    if (!saved || typeof saved.name !== "string" || saved.name.length > 255 ||
+        typeof saved.type !== "string" || typeof saved.bytes !== "string" ||
+        saved.bytes.length > 4 * Math.ceil(MAX_DRAFT_FILE_BYTES / 3)) throw new Error("Invalid offline attachment.");
+    const bytes = decode(saved.bytes);
+    total += bytes.length;
+    if (total > MAX_DRAFT_FILE_BYTES) throw new Error("Offline attachments exceed storage limit.");
+    const file = new File([bytes], saved.name, {type: saved.type});
+    await validateInvestigationFileContent(file);
+    Object.assign(restored.investigations[index], {result_file:file, result_file_name:file.name,
+      result_file_type:file.type, result_file_size:file.size});
+  }
+  return restored;
 }

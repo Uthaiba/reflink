@@ -11,7 +11,7 @@ import { commitClinicalUpdate } from "./lib/clinicalSaveRecovery.js";
 import { assessmentFormFor, inpatientFormFor, hasClinicalFormChanges } from "./lib/clinicalFormState.js";
 import { confirmClinicalNavigation, registerClinicalDraft } from "./lib/clinicalDraftNavigation.js";
 import EncryptedDraftPanel from "./components/EncryptedDraftPanel.jsx";
-import { restoreDraftData, snapshotSubmittedDraft, clearConfirmedDraft } from "./lib/encryptedDrafts.js";
+import { restoreDraftWithFiles, serializeDraftInvestigations, snapshotSubmittedDraft, clearConfirmedDraft } from "./lib/encryptedDrafts.js";
 import { createReferralOnce } from "./lib/referralSubmission.js";
 import { initialInvestigationRecords, saveInvestigation, uploadInitialInvestigationFiles } from "./lib/investigationUpdates.js";
 const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true";
@@ -1998,7 +1998,7 @@ const handleSignIn = async () => {
         <aside className="handover-guide">
           <h3>When the connection drops</h3>
           <p>Keep the referral form open. On a private device, save an encrypted draft or print the draft for handover.</p>
-          <p>Drafts expire after 24 hours and exclude attachments. Reconnect, check the referral list and submit any unsent referral.</p>
+          <p>Drafts expire after 24 hours. Small attachments can be saved within the device storage limit; keep original documents. Reconnect, check the referral list and submit any unsent referral.</p>
         </aside>
       </section>
 
@@ -3274,13 +3274,13 @@ provisional_diagnosis: "",
       <h2>Offline referral · Save or print a draft, then submit when connected</h2>
       {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
         ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading}
-        getDraft={() => ({
+        getDraft={async () => ({
           form, clientSubmissionId: clientSubmissionId.current, diagnosisEntries,
           categories: selectedInvestigationCategories,
-          investigations: initialInvestigationRecords(selectedInvestigations),
+          investigations: await serializeDraftInvestigations(selectedInvestigations),
         })}
-        restoreDraft={(data) => {
-          const restored = restoreDraftData(data, form);
+        restoreDraft={async (data) => {
+          const restored = await restoreDraftWithFiles(data, form);
           setForm(restored.form);
           setDiagnosisEntries(restored.diagnosisEntries);
           setSelectedInvestigationCategories(restored.categories);
