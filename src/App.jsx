@@ -1449,17 +1449,19 @@ const openProfile = async (user, epoch) => {
       .single();
 
     if (epoch !== authEpoch.current) return;
-    if (profileError || !userProfile) {
+    if (profileError || !userProfile || userProfile.id !== user.id) {
       console.error(
         "Profile loading error:",
         profileError
       );
 
       setLoginError(
-        "Login successful, but your REFLINK profile could not be loaded."
+        "Your REFLINK profile could not be verified. Check your connection and sign in again. If this continues, contact the system administrator."
       );
 
-      await supabase.auth.signOut();
+      setRole(null);
+      setProfile(null);
+      setScreen("login");
       return;
     }
 
@@ -1577,17 +1579,25 @@ const handleSignIn = async () => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "INITIAL_SESSION" && performance.getEntriesByType("navigation")[0]?.type === "reload" && session?.user && authEpoch.current === 0 &&
+      if (event === "INITIAL_SESSION" && session?.user && authEpoch.current === 0 &&
           !location.hash.includes("type=recovery") && !location.search.includes("type=recovery")) {
         const epoch = authEpoch.current;
         setTimeout(async () => {
           if (epoch !== authEpoch.current) return;
           try {
             const {data, error} = await supabase.auth.getUser();
-            if (epoch !== authEpoch.current || error || data?.user?.id !== session.user.id) return;
+            if (epoch !== authEpoch.current) return;
+            if (error || data?.user?.id !== session.user.id) {
+              setLoginError("Unable to verify your session. Check your connection and sign in again.");
+              setScreen("login");
+              return;
+            }
             await openProfile(data.user, epoch);
           } catch {
-            if (epoch === authEpoch.current) setLoginError("Unable to resume. Check your connection and sign in again.");
+            if (epoch === authEpoch.current) {
+              setLoginError("Unable to resume. Check your connection and sign in again.");
+              setScreen("login");
+            }
           }
         }, 0);
       }
@@ -1731,6 +1741,7 @@ const handleSignIn = async () => {
  */
 
   const logout = async () => {
+  authEpoch.current++;
   setLoading(true);
 
   try {
