@@ -4,7 +4,7 @@ import HospitalFeedback from "./components/HospitalFeedback.jsx";
 import PhcFollowUp from "./components/PhcFollowUp.jsx";
 
 import { createPortal, flushSync } from "react-dom";
-import { referralJourney, filterReceivingReferrals } from "./lib/referralPresentation.js";
+import { referralJourney, referralTimelineSteps, filterReceivingReferrals, isClosedReceivingReferral, receivingReviewGuidance } from "./lib/referralPresentation.js";
 import { lazy, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { commitClinicalUpdate } from "./lib/clinicalSaveRecovery.js";
@@ -1345,9 +1345,7 @@ function ReferralSourceDetails({ referral, editableInvestigationResults = false,
 }
 
 function ReferralTimeline({ referral }) {
-  const steps = referralJourney(referral);
-
-  let activeFound = false;
+  const steps = referralTimelineSteps(referral);
 
   return (
     <section className="referral-timeline" aria-label="Referral journey">
@@ -1357,23 +1355,18 @@ function ReferralTimeline({ referral }) {
           <h3>Referral Timeline</h3>
         </div>
         <span className={`timeline-current status-${String(referral.status || "unknown").toLowerCase().replace(/\s+/g, "-")}`}>
-          {({
-            sent: "New Referral",
-            acknowledged: "Acknowledged",
-            patient_arrived: "Patient Arrived",
-            under_assessment: "Under Assessment",
-            admitted: "Admitted",
-            completed: "Completed",
-            discharged: "Discharged",
-          }[referral.status] || "Status Unknown")}
+          {getStatusLabel(referral.status)}
         </span>
       </div>
 
       <div className="timeline-track" role="list">
         {steps.map((step) => {
-          const completed = Boolean(step.timestamp);
-          const current = !completed && !activeFound;
-          if (current) activeFound = true;
+          const completed = step.state === "recorded";
+          const current = step.state === "current";
+          const detail = completed ? formatReferralDateTime(step.timestamp)
+            : step.state === "invalid" ? "Invalid date"
+            : step.state === "unrecorded" ? "Not recorded"
+            : "Awaiting update";
 
           return (
             <div
@@ -1387,7 +1380,7 @@ function ReferralTimeline({ referral }) {
               </span>
               <div className="timeline-content">
                 <strong>{step.label}</strong>
-                <span>{completed ? formatReferralDateTime(step.timestamp) : "Awaiting update"}</span>
+                <span>{detail}</span>
               </div>
             </div>
           );
@@ -6235,14 +6228,8 @@ const handleStartAssessment = async (referralId) => {
         "patient_arrived"
     ).length;
 
-  const completed =
-    referrals.filter(
-      (referral) =>
-        referral.status ===
-          "completed" ||
-        referral.status ===
-          "discharged"
-    ).length;
+  const closedReferrals =
+    referrals.filter(referral => isClosedReceivingReferral(referral.status)).length;
       /* =======================================================
      FILTERED REFERRALS
      ======================================================= */
@@ -6335,11 +6322,11 @@ const handleStartAssessment = async (referralId) => {
 
         <div className="stat-card">
           <span>
-            Discharged / Completed
+            Closed Referrals
           </span>
 
           <strong>
-            {completed}
+            {closedReferrals}
           </strong>
         </div>
 
@@ -6374,7 +6361,7 @@ const handleStartAssessment = async (referralId) => {
         <label className="referral-view-filter">Show referrals
           <select value={referralView} onChange={(event) => setReferralView(event.target.value)}>
             <option value="active">Active referrals</option>
-            <option value="closed">Discharged / completed</option>
+            <option value="closed">Discharged / completed / cancelled</option>
             <option value="all">All referrals</option>
           </select>
         </label>
@@ -6969,7 +6956,7 @@ const handleStartAssessment = async (referralId) => {
             </p>}
             <ReferralSourceDetails
               referral={selectedReferral}
-              editableInvestigationResults={atomicInvestigationUpdatesEnabled && !["completed", "discharged", "cancelled"].includes(selectedReferral.status)}
+              editableInvestigationResults={atomicInvestigationUpdatesEnabled && !isClosedReceivingReferral(selectedReferral.status)}
               onInvestigationFileUpload={handleInvestigationFileUpload}
               onInvestigationResultChange={
                 handleInvestigationResultChange
@@ -7218,18 +7205,18 @@ const handleStartAssessment = async (referralId) => {
                 </h3>
 
                 <p>
-                  {["discharged", "completed"].includes(selectedReferral.status)
-                    ? "This record is available for review and printing."
-                    : "The clinical assessment form is available when the referral is Under Assessment."}
+                  {receivingReviewGuidance(selectedReferral.status)}
                 </p>
               </div>
             )}
 
-            {["discharged", "completed"].includes(selectedReferral.status) && (
+            {(isClosedReceivingReferral(selectedReferral.status) || ["admitted", "referred_again"].includes(selectedReferral.status)) && (
               <section aria-label="Saved receiving facility record">
                 <h3>Receiving Facility Record</h3>
                 {[
                   ["Assessment Findings", "assessment_findings"], ["Final Diagnosis", "final_diagnosis"],
+                  ["Diagnosis Category", "diagnosis_category"], ["Treatment / Interventions", "treatment_provided"],
+                  ["Procedures Performed", "procedures_performed"],
                   ["Clinical Feedback", "clinical_feedback"], ["Disposition at Assessment", "disposition"],
                   ["Ward / Unit", "ward_unit"], ["Admission Diagnosis", "admission_diagnosis"],
                   ["Clinical Progress", "clinical_progress"], ["Inpatient Treatment", "inpatient_treatment"],

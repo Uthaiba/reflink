@@ -265,6 +265,9 @@ try {
   await openCompletedReferral();
   const timeline = page.getByRole("heading", {name:"Referral Timeline", exact:true});
   assert.equal(await timeline.count(), 1, "PHC referral must have one timeline");
+  const completedJourney = page.getByRole("region", {name:"Referral journey"});
+  assert.equal(await completedJourney.locator('[aria-current="step"]').count(), 0);
+  assert.ok((await completedJourney.textContent()).includes("Not recorded"));
   const addenda = page.getByRole("region", {name:"Clinical addenda"});
   await addenda.locator("summary").click();
   await addenda.getByLabel("Reason for correction").fill("Clarify the recorded outcome");
