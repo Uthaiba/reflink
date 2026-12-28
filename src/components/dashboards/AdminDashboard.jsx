@@ -1,4 +1,4 @@
-import { facilityDirectory } from "../../lib/facilityDirectory.js";
+import { facilityDirectory, findFacilityConflict } from "../../lib/facilityDirectory.js";
 import PublicHealthIntelligence from "./PublicHealthIntelligence.jsx";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
@@ -458,6 +458,10 @@ function AdminDashboard({
         is_active:
           facilityForm.is_active,
       };
+
+      if (findFacilityConflict(facilities, payload, editingFacility?.id)) {
+        throw new Error("A matching facility is already registered. Review the existing facility before saving.");
+      }
 
       if (editingFacility) {
         const {

@@ -3,11 +3,23 @@ import board from "../data/yobeWardPhcc.json" with { type: "json" };
 const normalize = value => (value || "").trim().toLowerCase().replace(/\s+/g, " ");
 const phcName = name => normalize(name).replace(/\b(primary health\s*care cent(?:re|er)|primary health cent(?:re|er)|phcc?|phc)\b/g, "").trim();
 
+const isPhc = type => ["phc", "phcc", "primary health centre", "primary health care centre", "primary healthcare centre", "primary health center", "primary health care center", "primary healthcare center"].includes(normalize(type));
+
+export function findFacilityConflict(facilities, candidate, editingId = null) {
+  return facilities.find(row => row.id && row.id !== editingId &&
+    normalize(row.state) === normalize(candidate.state) &&
+    normalize(row.lga) === normalize(candidate.lga) &&
+    (isPhc(row.facility_type) && isPhc(candidate.facility_type)
+      ? phcName(row.name) === phcName(candidate.name)
+      : normalize(row.facility_type) === normalize(candidate.facility_type) && normalize(row.name) === normalize(candidate.name)) &&
+    (!normalize(row.ward) || !normalize(candidate.ward) || normalize(row.ward) === normalize(candidate.ward))) || null;
+}
+
 export function facilityDirectory(facilities) {
   const enrolled = new Set();
   const matches = facilities.map(facility => {
     const candidates = normalize(facility.state) === "yobe" &&
-      ["phc", "phcc", "primary health centre"].includes(normalize(facility.facility_type))
+      isPhc(facility.facility_type)
       ? board.filter(row => normalize(row.lga) === normalize(facility.lga) && phcName(row.name) === phcName(facility.name))
       : [];
     return {facility, match: candidates.length === 1 ? candidates[0] : null};

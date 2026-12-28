@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { facilityDirectory } from "../src/lib/facilityDirectory.js";
+import { facilityDirectory, findFacilityConflict } from "../src/lib/facilityDirectory.js";
 
 test("Board register contains 127 named centres across 17 LGAs", () => {
   const rows = facilityDirectory([]);
@@ -20,4 +20,14 @@ test("preserves live IDs and matches a unique PHC in the same state and LGA", ()
   const ambiguous = facilityDirectory([phc,{...phc,id:"d"}]);
   assert.equal(ambiguous.length,129);
   assert.equal(ambiguous.find(row=>row.id==="a").ward,"");
+});
+
+test("registration detects PHC aliases without blocking edits to the same record", () => {
+  const row = {id:"a", name:"Buni Yadi PHCC", state:"Yobe", lga:"Gujba", facility_type:"PHC"};
+  const candidate = {...row, name:"Buni Yadi Primary Health Care Centre", facility_type:"Primary Health Care Centre"};
+  assert.equal(findFacilityConflict([row], candidate), row);
+  assert.equal(findFacilityConflict([row], candidate, "a"), null);
+  assert.equal(findFacilityConflict([row], {...candidate, lga:"Bade"}), null);
+  assert.equal(findFacilityConflict([row], {...candidate, facility_type:"General Hospital"}), null);
+  assert.equal(facilityDirectory([candidate]).find(item => item.id === "a").ward, "Buni Yadi");
 });
