@@ -18,3 +18,10 @@ test('receiving views retain access to discharged and completed records', () => 
   assert.deepEqual(filterReceivingReferrals(rows, 'closed').map(r => r.status), ['discharged','completed']);
   assert.deepEqual(filterReceivingReferrals(rows, 'all'), rows);
 });
+
+test('cancelled referrals remain accessible without appearing active', () => {
+  const rows = [{ status: 'cancelled' }, { status: 'sent' }];
+  assert.deepEqual(filterReceivingReferrals(rows, 'active'), [rows[1]]);
+  assert.deepEqual(filterReceivingReferrals(rows, 'closed'), [rows[0]]);
+  assert.deepEqual(filterReceivingReferrals(rows, 'all'), rows);
+});

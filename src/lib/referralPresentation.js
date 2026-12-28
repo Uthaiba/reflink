@@ -13,7 +13,7 @@ export function referralJourney(referral = {}) {
 
 export function filterReceivingReferrals(referrals, view = "active") {
   return referrals.filter((referral) => {
-    const closed = ["discharged", "completed"].includes(referral.status);
+    const closed = ["discharged", "completed", "cancelled"].includes(referral.status);
     return view === "all" || (view === "closed" ? closed : !closed);
   });
 }
