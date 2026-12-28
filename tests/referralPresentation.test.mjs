@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { referralJourney, filterReceivingReferrals, referralTimelineSteps, receivingReviewGuidance, isClosedReceivingReferral } from '../src/lib/referralPresentation.js';
+import { referralJourney, filterReceivingReferrals, referralTimelineSteps, receivingReviewGuidance, isClosedReceivingReferral, searchLoadedReferrals } from '../src/lib/referralPresentation.js';
 
 test('discharge does not invent formal closure and both events survive later closure', () => {
   const referral = { status: 'discharged', discharged_at: '2026-11-17T18:07:04Z' };
@@ -76,4 +76,18 @@ test('recorded observation assessment is not highlighted again as an unrecorded 
   const referral = { status: 'under_assessment', disposition: 'observation', assessment_completed_at: time };
   assert.deepEqual(currentSteps(referral), []);
   assert.equal(stateFor(referral, 'assessment'), 'recorded');
+});
+
+test('referral search is case-insensitive and limited to identifiers in the supplied view', () => {
+  const rows = [
+    { referral_number: 'REF-001', patient_identifier: 'Test-A', status: 'sent' },
+    { referral_number: 'REF-002', patient_identifier: 'Test-B', status: 'completed', patient_phone: 'hidden-contact' },
+    { referral_number: 'REF-003', patient_identifier: null, status: 'sent', clinical_summary: 'hidden-notes' },
+  ];
+  assert.deepEqual(searchLoadedReferrals(rows, '  ref-002 '), [rows[1]]);
+  assert.deepEqual(searchLoadedReferrals(rows, 'TEST-a'), [rows[0]]);
+  assert.deepEqual(searchLoadedReferrals(rows, 'hidden'), []);
+  assert.deepEqual(searchLoadedReferrals(filterReceivingReferrals(rows), 'ref-002'), []);
+  assert.equal(searchLoadedReferrals(rows, ' '), rows);
+  assert.deepEqual(searchLoadedReferrals(rows, 'not present'), []);
 });

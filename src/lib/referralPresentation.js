@@ -67,3 +67,13 @@ export function filterReceivingReferrals(referrals, view = "active") {
     return view === "all" || (view === "closed" ? closed : !closed);
   });
 }
+
+// Filter only the rows already loaded for this facility. Never fetch, persist,
+// or log the query, and do not search hidden clinical or contact information.
+export function searchLoadedReferrals(rows, query = "") {
+  const term = String(query ?? "").trim().toLowerCase();
+  if (!term) return rows;
+  return rows.filter(row => [row.referral_number, row.patient_identifier].some(
+    value => typeof value === "string" && value.toLowerCase().includes(term)
+  ));
+}

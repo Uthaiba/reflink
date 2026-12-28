@@ -2656,24 +2656,24 @@ function AdminDashboard({
 
         <div className="admin-sidebar-section-label">WORKSPACE</div>
         <nav className="admin-sidebar-nav">
-          <button type="button" className={view === "home" ? "is-active" : ""} onClick={() => setView("home")}>
+          <button type="button" className={view === "home" ? "is-active" : ""} aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")}>
             <span className="admin-nav-icon">⌂</span>
             <span>Dashboard</span>
           </button>
-          <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} onClick={() => setView("referrals")}>
+          <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} aria-current={view === "referrals" || view === "active-referrals" ? "page" : undefined} onClick={() => setView("referrals")}>
             <span className="admin-nav-icon">↗</span>
             <span>Referrals</span>
             {adminActiveReferrals.length > 0 && <b>{adminActiveReferrals.length}</b>}
           </button>
-          <button type="button" className={view === "analysis" ? "is-active" : ""} onClick={() => setView("analysis")}>
+          <button type="button" className={view === "analysis" ? "is-active" : ""} aria-current={view === "analysis" ? "page" : undefined} onClick={() => setView("analysis")}>
             <span className="admin-nav-icon">◫</span>
             <span>Analytics</span>
           </button>
-          <button type="button" className={view === "public-health" ? "is-active" : ""} onClick={() => setView("public-health")}>
+          <button type="button" className={view === "public-health" ? "is-active" : ""} aria-current={view === "public-health" ? "page" : undefined} onClick={() => setView("public-health")}>
             <span className="admin-nav-icon" aria-hidden="true">▦</span>
             <span>Public Health Intelligence</span>
           </button>
-          <button type="button" className={view === "analytics" ? "is-active" : ""} onClick={() => setView("analytics")}>
+          <button type="button" className={view === "analytics" ? "is-active" : ""} aria-current={view === "analytics" ? "page" : undefined} onClick={() => setView("analytics")}>
             <span className="admin-nav-icon">▥</span>
             <span>Referral Performance</span>
           </button>
@@ -2681,11 +2681,11 @@ function AdminDashboard({
 
         <div className="admin-sidebar-section-label">MANAGEMENT</div>
         <nav className="admin-sidebar-nav">
-          <button type="button" className={view === "facilities" ? "is-active" : ""} onClick={() => setView("facilities")}>
+          <button type="button" className={view === "facilities" ? "is-active" : ""} aria-current={view === "facilities" ? "page" : undefined} onClick={() => setView("facilities")}>
             <span className="admin-nav-icon">⌂</span>
             <span>Facilities</span>
           </button>
-          <button type="button" className={view === "users" ? "is-active" : ""} onClick={() => setView("users")}>
+          <button type="button" className={view === "users" ? "is-active" : ""} aria-current={view === "users" ? "page" : undefined} onClick={() => setView("users")}>
             <span className="admin-nav-icon">◎</span>
             <span>Users & Roles</span>
           </button>
@@ -2729,13 +2729,13 @@ function AdminDashboard({
         </div>
 
         <nav className="admin-mobile-nav" aria-label="Mobile administration navigation">
-          <button type="button" className={view === "home" ? "is-active" : ""} onClick={() => setView("home")}>Dashboard</button>
-          <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} onClick={() => setView("referrals")}>Referrals</button>
-          <button type="button" className={view === "analysis" ? "is-active" : ""} onClick={() => setView("analysis")}>Analytics</button>
-          <button type="button" onClick={() => setView("public-health")}>Public Health Intelligence</button>
-          <button type="button" onClick={() => setView("analytics")}>Referral Performance</button>
-          <button type="button" className={view === "facilities" ? "is-active" : ""} onClick={() => setView("facilities")}>Facilities</button>
-          <button type="button" className={view === "users" ? "is-active" : ""} onClick={() => setView("users")}>Users</button>
+          <button type="button" className={view === "home" ? "is-active" : ""} aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")}>Dashboard</button>
+          <button type="button" className={view === "referrals" || view === "active-referrals" ? "is-active" : ""} aria-current={view === "referrals" || view === "active-referrals" ? "page" : undefined} onClick={() => setView("referrals")}>Referrals</button>
+          <button type="button" className={view === "analysis" ? "is-active" : ""} aria-current={view === "analysis" ? "page" : undefined} onClick={() => setView("analysis")}>Analytics</button>
+          <button type="button" className={view === "public-health" ? "is-active" : ""} aria-current={view === "public-health" ? "page" : undefined} onClick={() => setView("public-health")}>Public Health Intelligence</button>
+          <button type="button" className={view === "analytics" ? "is-active" : ""} aria-current={view === "analytics" ? "page" : undefined} onClick={() => setView("analytics")}>Referral Performance</button>
+          <button type="button" className={view === "facilities" ? "is-active" : ""} aria-current={view === "facilities" ? "page" : undefined} onClick={() => setView("facilities")}>Facilities</button>
+          <button type="button" className={view === "users" ? "is-active" : ""} aria-current={view === "users" ? "page" : undefined} onClick={() => setView("users")}>Users</button>
         </nav>
 
         <div className="admin-modern-main">

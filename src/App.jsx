@@ -4,7 +4,7 @@ import HospitalFeedback from "./components/HospitalFeedback.jsx";
 import PhcFollowUp from "./components/PhcFollowUp.jsx";
 
 import { createPortal, flushSync } from "react-dom";
-import { referralJourney, referralTimelineSteps, filterReceivingReferrals, isClosedReceivingReferral, receivingReviewGuidance } from "./lib/referralPresentation.js";
+import { referralJourney, referralTimelineSteps, filterReceivingReferrals, isClosedReceivingReferral, receivingReviewGuidance, searchLoadedReferrals } from "./lib/referralPresentation.js";
 import { lazy, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { commitClinicalUpdate } from "./lib/clinicalSaveRecovery.js";
@@ -1756,7 +1756,7 @@ const handleSignIn = async () => {
 };
 
   return (
-    <div className="app">
+    <div className="app app-v24">
 
       {/* =====================================================
           HOME PAGE
@@ -1815,8 +1815,8 @@ const handleSignIn = async () => {
       <section className="hero redesigned-hero">
         <div className="hero-content">
 
-          <span className="eyebrow">Yobe State · REFLINK</span>
-          <h2>{language.lang === "ha" ? t("hero") : "Patient referrals"}</h2>
+          <p className="home-region">Yobe State · Healthcare referral network</p>
+          <h2>{language.lang === "ha" ? t("hero") : "Coordinate referrals. Continue patient care."}</h2>
           <p className="hero-text">{language.lang === "ha" ? "Shiga don aika takardar tura mara lafiya, tabbatar da isowa ko bayar da rahoto." : "Sign in to send a referral, confirm a patient’s arrival or return clinical feedback to the referring facility."}</p>
           <div className="hero-actions">
             <button
@@ -1837,7 +1837,7 @@ const handleSignIn = async () => {
                   ?.scrollIntoView({ behavior: "smooth" })
               }
             >
-              See How It Works
+              {t("howItWorks")}
             </button>
           </div>
 
@@ -1864,10 +1864,6 @@ const handleSignIn = async () => {
         className="content-section"
       >
         <div className="section-heading">
-          <span className="eyebrow">
-            HOW REFLINK WORKS
-          </span>
-
           <h2>
             From referral to follow-up
           </h2>
@@ -1882,8 +1878,7 @@ const handleSignIn = async () => {
         <div className="steps-grid">
 
           <div className="step-card">
-            <span className="step-number">01</span>
-            <div className="step-icon">↗</div>
+            <span className="step-number" aria-hidden="true">1</span>
             <h3>Create Referral</h3>
             <p>
               Capture essential patient and clinical information
@@ -1893,8 +1888,7 @@ const handleSignIn = async () => {
           </div>
 
           <div className="step-card">
-            <span className="step-number">02</span>
-            <div className="step-icon">◎</div>
+            <span className="step-number" aria-hidden="true">2</span>
             <h3>Track Referral</h3>
             <p>
               Follow the referral status from the moment it is
@@ -1903,8 +1897,7 @@ const handleSignIn = async () => {
           </div>
 
           <div className="step-card">
-            <span className="step-number">03</span>
-            <div className="step-icon">✓</div>
+            <span className="step-number" aria-hidden="true">3</span>
             <h3>Confirm Arrival</h3>
             <p>
               Receiving facilities can acknowledge arrival and
@@ -1913,8 +1906,7 @@ const handleSignIn = async () => {
           </div>
 
           <div className="step-card">
-            <span className="step-number">04</span>
-            <div className="step-icon">↺</div>
+            <span className="step-number" aria-hidden="true">4</span>
             <h3>Close the Loop</h3>
             <p>
               Clinical feedback and outcome information return
@@ -1933,10 +1925,6 @@ const handleSignIn = async () => {
         className="platform-section"
       >
         <div className="platform-copy">
-
-          <span className="eyebrow">
-            BUILT FOR HEALTHCARE FACILITIES
-          </span>
 
           <h2>
             One platform.
@@ -2001,10 +1989,6 @@ const handleSignIn = async () => {
       <section className="final-cta">
 
         <div>
-          <span className="eyebrow">
-            CONNECTED REFERRAL CARE
-          </span>
-
           <h2>
             Staff access
           </h2>
@@ -2097,9 +2081,7 @@ const handleSignIn = async () => {
 
             <img className="official-login-logo" src="/reflink-logo.png" width="192" height="64" alt="REFLINK" />
 
-            <h2>
-              Sign in to REFLINK
-            </h2>
+            <h2>Staff sign-in</h2>
 
             <p>
               Enter your registered staff email and password.
@@ -2324,23 +2306,13 @@ const handleSignIn = async () => {
 
           </header>
 
-          <main className="dashboard">
+          <main className={role === "Administrator" ? "dashboard admin-workspace" : "dashboard clinical-workspace"}>
 
             {role !== "Administrator" && <div className="dashboard-title">
 
               <div>
 
-                <span className="eyebrow">
-                  REFLINK WORKSPACE
-                </span>
-
-                <h2>
-                  {role} Dashboard
-                </h2>
-
-                <p>
-                  Welcome to your referral management workspace.
-                </p>
+                <h2>{role} Dashboard</h2>
 
               </div>
 
@@ -2403,7 +2375,7 @@ const handleSignIn = async () => {
 
           </header>
 
-          <main className="dashboard">
+          <main className="dashboard clinical-workspace referral-create-workspace">
 
             <NewReferralForm
               ownerId={profile?.id}
@@ -3878,6 +3850,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
   const [activeFilter, setActiveFilter] =
     useState("all");
+  const [referralSearch, setReferralSearch] = useState("");
 
   /* =========================================================
      LOAD MY REFERRALS
@@ -4194,14 +4167,9 @@ function PHCStaffDashboard({ onNewReferral }) {
      FILTERED REFERRALS
      ========================================================= */
 
-  const filteredReferrals =
-    activeFilter === "all"
-      ? referrals
-      : referrals.filter(
-          (referral) =>
-            referral.status ===
-            activeFilter
-        );
+  const statusFilteredReferrals = activeFilter === "all"
+    ? referrals : referrals.filter(referral => referral.status === activeFilter);
+  const filteredReferrals = searchLoadedReferrals(statusFilteredReferrals, referralSearch);
 
   /* =========================================================
      FILTER LABEL
@@ -4459,7 +4427,7 @@ function PHCStaffDashboard({ onNewReferral }) {
           <div>
 
             <span className="eyebrow">
-              LIVE REFERRAL NETWORK
+              OUTGOING REFERRALS
             </span>
 
             <h3>
@@ -4475,12 +4443,7 @@ function PHCStaffDashboard({ onNewReferral }) {
 
           <div className="dashboard-card-header-actions">
 
-            <strong>
-              {
-                filteredReferrals.length
-              }{" "}
-              record(s)
-            </strong>
+            {!loading && !error && <span className="referral-match-count" role="status">{filteredReferrals.length} record(s)</span>}
 
             {activeFilter !==
               "all" && (
@@ -4501,13 +4464,17 @@ function PHCStaffDashboard({ onNewReferral }) {
 
         </div>
 
-        {/* LOADING */}
+        <div className="referral-list-toolbar">
+          <label className="referral-search-field">
+            Find a referral
+            <input type="search" autoComplete="off" value={referralSearch}
+              placeholder="Referral number or patient identifier"
+              onChange={event => setReferralSearch(event.target.value)} />
+          </label>
+          {referralSearch && <button type="button" className="secondary-button" onClick={() => setReferralSearch("")}>Clear search</button>}
+        </div>
 
-        {loading && (
-          <p>
-            Loading referrals...
-          </p>
-        )}
+        {loading && <p role="status">Loading referrals...</p>}
 
         {/* NO RESULTS */}
 
@@ -4515,10 +4482,8 @@ function PHCStaffDashboard({ onNewReferral }) {
           filteredReferrals.length ===
             0 && (
             <p>
-              {activeFilter ===
-              "all"
-                ? "No referrals found."
-                : "No referrals found for this filter."}
+              {referralSearch.trim() ? "No referrals match your search in this view."
+                : activeFilter === "all" ? "No referrals found." : "No referrals found for this filter."}
             </p>
           )}
 
@@ -5003,6 +4968,7 @@ function ReceivingDashboard() {
   }
 
   const [referralView, setReferralView] = useState("active");
+  const [referralSearch, setReferralSearch] = useState("");
 
   const [referrals, setReferrals] =
     useState([]);
@@ -6234,7 +6200,7 @@ const handleStartAssessment = async (referralId) => {
      FILTERED REFERRALS
      ======================================================= */
 
-  const filteredReferrals = filterReceivingReferrals(referrals, referralView);
+  const filteredReferrals = searchLoadedReferrals(filterReceivingReferrals(referrals, referralView), referralSearch);
 
   /* =======================================================
      USER INTERFACE
@@ -6284,9 +6250,9 @@ const handleStartAssessment = async (referralId) => {
         <div className="stat-card facility-user-stat">
           <span>Registered Users</span>
           <strong>
-            {facilityUserCount ?? 0}
+            {facilityUserCount ?? "—"}
           </strong>
-          <small>Users assigned to your facility</small>
+          <small>{facilityUserCount === null ? "Count unavailable" : "Users assigned to your facility"}</small>
         </div>
 
 
@@ -6358,13 +6324,23 @@ const handleStartAssessment = async (referralId) => {
 
         </div>
 
-        <label className="referral-view-filter">Show referrals
-          <select value={referralView} onChange={(event) => setReferralView(event.target.value)}>
-            <option value="active">Active referrals</option>
-            <option value="closed">Discharged / completed / cancelled</option>
-            <option value="all">All referrals</option>
-          </select>
-        </label>
+        <div className="referral-list-toolbar">
+          <label className="referral-view-filter">Show referrals
+            <select value={referralView} onChange={(event) => setReferralView(event.target.value)}>
+              <option value="active">Active referrals</option>
+              <option value="closed">Discharged / completed / cancelled</option>
+              <option value="all">All referrals</option>
+            </select>
+          </label>
+          <label className="referral-search-field">
+            Find a referral
+            <input type="search" autoComplete="off" value={referralSearch}
+              placeholder="Referral number or patient identifier"
+              onChange={event => setReferralSearch(event.target.value)} />
+          </label>
+          {referralSearch && <button type="button" className="secondary-button" onClick={() => setReferralSearch("")}>Clear search</button>}
+          {!loading && !error && <span className="referral-match-count" role="status">{filteredReferrals.length} record(s)</span>}
+        </div>
 
         {loading && (
           <p>
@@ -6376,12 +6352,12 @@ const handleStartAssessment = async (referralId) => {
           filteredReferrals.length === 0 &&
           !error && (
             <p>
-              No referrals in this view.
+              {referralSearch.trim() ? "No referrals match your search in this view." : "No referrals in this view."}
             </p>
           )}
 
         {!loading &&
-          referrals.length > 0 && (
+          filteredReferrals.length > 0 && (
 
             <div className="referral-list">
 

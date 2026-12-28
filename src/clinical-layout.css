@@ -1,103 +1,343 @@
+/* REFLINK 2.4 — screen layout. Keep print rules and workflow logic separate.
+   This replaces the former late-stage layout overrides rather than adding
+   another stylesheet. Use a restrained palette, system type, and clear focus. */
 @media screen {
-  html:root { color-scheme:light; --text:#435962; --text-h:#183a43; --bg:white; --accent:#006655; font:16px/1.5 system-ui,"Segoe UI",sans-serif; letter-spacing:normal }
-  body #root { width:100%; max-width:none; border:none; text-align:start }
-  #root :is(.home-page,.dashboard-page,.login-page,.new-referral-page) { background:#f4f7f7; color:#193942 }
-  #root .home-page .redesigned-hero { width:min(92%,1152px); display:grid; grid-template-columns:1.12fr 1fr; gap:5%; min-height:0; padding:clamp(36px,6vw,84px) 0; text-align:left; background:none }
-  #root .redesigned-hero .hero-content { text-align:start; padding:0; min-width:0 }
-  #root .redesigned-hero h2 { font:650 clamp(2rem,4vw,3.5rem)/1.1 system-ui; letter-spacing:-.035em; color:#143942; margin:14px 0 }
-  #root .hero-content .hero-text { font-size:1.1rem; line-height:1.6; max-width:46ch; margin:0 0 24px; color:#405963 }
-  #root .hero-actions { justify-content:flex-start; flex-wrap:wrap }
-  #root .handover-guide { text-align:start; background:white; border:1px solid #cbdad9; border-top:4px solid #006655; padding:clamp(18px,2.3vw,32px); color:#163944; min-width:0 }
-  #root .handover-guide h3 { font:650 1.25rem/1.35 system-ui; margin:0 0 12px; letter-spacing:normal }
-  #root .handover-guide ol { margin:0; padding:0; list-style:decimal-leading-zero inside }
-  #root .handover-guide li { padding:12px 0; border-top:1px solid #dce6e6 }
-  #root .handover-guide li::marker { color:#006655; font-weight:600 }
-  #root .handover-guide p { font:400 1rem/1.5 system-ui; color:#405963; margin:5px 0 10px }
-  #root .handover-guide li p { margin:3px 0 0 1.8rem }
-  #root :is(.dashboard-card,.admin-kpi-card,.admin-chart-card,.admin-table-card,.step-card,.staff-sign-in,.aggregate-draft,.aggregate-chart) { background:#fff; color:#173841; border:1px solid #d3dfdf; border-radius:6px; box-shadow:none; transform:none; text-align:start }
-  #root :is(.dashboard-page,.login-page,.home-page,.new-referral-page) :is(button,input,select,textarea) { border-radius:5px; box-shadow:none; font-family:inherit; letter-spacing:normal }
-  #root :is(.primary-button,.hero-primary,.login-button) { background:#006655; color:white; min-height:44px }
-  #root :is(.primary-button,.hero-primary,.login-button):enabled:hover { background:#004a3f; transform:none }
-  #root :is(.dashboard-card,.admin-modern-main) :is(th,td) { text-align:start; padding:12px 14px; line-height:1.45; font-size:.925rem; border-bottom:1px solid #dce5e5 }
-  #root :is(.dashboard-card,.admin-modern-main) th { background:#edf3f3; color:#28484e; text-transform:none; letter-spacing:normal; font-weight:650 }
-  #root .health-reports :is(p,li,summary) { font-size:1rem; line-height:1.6; max-width:78ch }
-  #root .health-reports summary { cursor:pointer; font-weight:600; padding-block:10px }
-  #root :focus-visible { outline:3px solid #1267a6; outline-offset:3px }
-  @media(max-width:780px) {
-    #root .home-page .redesigned-hero, #root .home-page .platform-section { grid-template-columns:minmax(0,1fr); gap:24px }
-    #root .hero-actions button { width:100% }
-    #root :is(input,select,textarea) { font-size:16px; max-width:100% }
+  html:root {
+    color-scheme: light;
+    --text: #415762;
+    --text-h: #163740;
+    --bg: #fff;
+    --accent: #006655;
+    font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+    letter-spacing: normal;
   }
-}
-
-@media screen {
-  #root .login-page:has(.staff-sign-in) { background:#f2f5f6; padding:32px 16px; display:grid; place-items:center; grid-template-columns:100% }
-  #root .login-page .staff-sign-in { width:min(100%,420px); box-sizing:border-box; padding:clamp(20px,4vw,36px); margin:auto; display:flex; flex-direction:column; gap:0; align-items:stretch; border-top:4px solid #006655 }
-  #root .staff-sign-in .official-login-logo { width:144px; height:auto; margin:0 0 24px; align-self:start }
-  #root .staff-sign-in h2, #root .dashboard-actions h2, #root .admin-modern-heading h2 { font:650 1.5rem/1.3 system-ui; color:#173741; letter-spacing:-.02em; margin:0; text-align:left }
-  #root .staff-sign-in h2+p { color:#48616a; margin:6px 0 8px; line-height:1.5; text-align:left }
-  #root .staff-sign-in label { margin:18px 0 6px; font:600 .9375rem/1.4 system-ui; text-align:left }
-  #root .staff-sign-in input { margin:0; padding:11px; border:1px solid #84999e; background:white; color:#16323b; font-size:1rem }
-  #root .staff-sign-in button[type=submit] { margin:24px 0 8px }
-  #root .staff-sign-in .text-button { text-decoration:underline; text-underline-offset:3px; min-height:44px }
-  #root .dashboard-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 18px }
-  #root .dashboard-actions h2 { margin-right:auto }
-  #root .dashboard-actions button { min-height:44px; width:auto }
-  #root :is(.stats-grid,.admin-kpi-grid) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:1px; padding:1px; background:#ccdada; margin:0 0 24px; border-radius:0 }
-  #root :is(.stats-grid .stat-card,.admin-kpi-grid .admin-kpi-card) { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; min-width:0; height:auto; min-height:0; padding:16px; background:white; border:0; border-radius:0; box-shadow:none; transform:none; text-align:left; color:#173741 }
-  #root :is(.stat-card,.admin-kpi-card) :is(span,small) { color:#405963; font:500 .9rem/1.4 system-ui; text-transform:none; letter-spacing:normal }
-  #root :is(.stat-card,.admin-kpi-card) strong { font:650 1.65rem/1.2 system-ui; font-variant-numeric:tabular-nums; color:#143640 }
-  #root .admin-kpi-card .admin-kpi-icon, #root :is(.admin-kpi-card,.stat-card)::before, #root :is(.admin-kpi-card,.stat-card)::after { display:none }
-  #root .stats-grid button.stat-card span { color:#006454; text-decoration:underline; text-underline-offset:3px }
-  #root :is(.stats-grid,.admin-kpi-grid) button:enabled:hover { background:#e7f3ef; box-shadow:inset 0 -3px #006655 }
-  #root .admin-modern-shell :is(.admin-modern-sidebar,.admin-modern-topbar,.admin-modern-main) { box-shadow:none; border-radius:0 }
-  #root .admin-modern-shell .admin-modern-topbar { background:white; border-bottom:1px solid #cedcdc; padding:14px 20px }
-  #root .admin-modern-main .admin-modern-heading { margin-bottom:18px; text-align:left }
-  #root .dashboard-card .referral-list .referral-item { border:0; border-bottom:1px solid #cedcdc; border-radius:0; padding:16px 8px; background:white; box-shadow:none; text-align:left }
-  @media(max-width:680px) {
-    #root .dashboard-actions h2 { flex-basis:100% }
-    #root .dashboard-actions button { flex:1 1 140px }
-    #root :is(.stats-grid,.admin-kpi-grid) { grid-template-columns:repeat(2,minmax(0,1fr)) }
-    #root :is(.stats-grid .stat-card,.admin-kpi-grid .admin-kpi-card) { padding:12px; overflow-wrap:anywhere }
-    #root .admin-modern-shell .admin-modern-topbar { padding:12px; flex-wrap:wrap }
+  body #root { width: 100%; max-width: none; border: 0; text-align: start; }
+  #root .app-v24 {
+    --rl-ink: #173741;
+    --rl-muted: #45606a;
+    --rl-brand: #076455;
+    --rl-line: #d4e0df;
+    --rl-canvas: #f2f6f6;
+    --rl-surface: #fff;
+    --rl-soft: #e8f3ef;
+    --rl-radius: 10px;
+    color: var(--rl-ink);
   }
-}
+  #root .app-v24 :is(.home-page, .dashboard-page, .login-page, .new-referral-page) {
+    background: var(--rl-canvas) !important;
+    color: var(--rl-ink);
+  }
+  #root .app-v24 :is(button, input, select, textarea) {
+    font-family: inherit;
+    letter-spacing: normal;
+  }
+  #root .app-v24 :is(.primary-button, .hero-primary, .login-button, .cta-button) {
+    background: var(--rl-brand) !important;
+    color: white !important;
+    min-height: 44px;
+    font-size: .9375rem !important;
+    font-weight: 650 !important;
+    box-shadow: none !important;
+    border-radius: 7px !important;
+  }
+  #root .app-v24 :is(.primary-button, .hero-primary, .login-button, .cta-button):enabled:hover {
+    background: #004c40 !important;
+    transform: none !important;
+  }
+  #root .app-v24 :is(.secondary-button, .logout-button) {
+    min-height: 44px;
+    font-size: .875rem !important;
+    border-radius: 7px !important;
+  }
+  #root .app-v24 :is(button, input, select, textarea):disabled { cursor: not-allowed; }
+  #root .app-v24 :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+    max-width: 100%;
+    min-width: 0;
+    font-size: 1rem !important;
+    color: var(--rl-ink);
+    border-color: #a1b4b6 !important;
+  }
+  #root .app-v24 :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { min-height: 44px; }
+  #root .app-v24 :focus-visible { outline: 3px solid #17689a !important; outline-offset: 3px !important; }
+  #root .app-v24 :is(.topbar, .dashboard-header) {
+    min-height: 68px;
+    gap: 16px;
+    padding: 14px max(3vw, 16px) !important;
+    background: white !important;
+    border-bottom: 1px solid var(--rl-line) !important;
+    box-shadow: none !important;
+  }
+  #root .app-v24 .brand { min-width: 0; }
+  #root .app-v24 .brand-mark, #root .app-v24 .admin-sidebar-logo {
+    background: white !important;
+    border: 1px solid var(--rl-line);
+    box-shadow: none !important;
+    flex-shrink: 0;
+  }
+  #root .app-v24 .brand h1 { font-size: 1.1rem !important; letter-spacing: .015em !important; }
+  #root .app-v24 .brand p {
+    font-size: .8rem !important;
+    color: var(--rl-muted) !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    overflow-wrap: anywhere;
+  }
 
-@media screen {
-  #root .home-page { background:white!important }
-  #root .home-page .redesigned-hero { margin:auto; align-items:center; gap:clamp(24px,5vw,72px); background:white!important }
-  #root .home-page .redesigned-hero h2, #root .staff-context h2 { font:500 clamp(2.4rem,5vw,4.7rem)/1.06 Georgia,serif!important; letter-spacing:-.04em!important; margin:18px 0!important }
-  #root .home-page .redesigned-hero h2 { color:#103745!important }
-  #root .home-page .handover-guide { border:0; border-left:4px solid #097866; background:#eff6f4 }
-  #root .home-page .handover-guide li { list-style:none; position:relative; padding-left:24px }
-  #root .handover-guide li::before { content:""; position:absolute; left:0; top:19px; width:9px; height:9px; background:#097866; border-radius:50% }
-  #root .handover-guide li p { margin-left:0 }
-  #root .home-page :is(.step-icon,.final-cta .eyebrow), #root .home-page .step-card::before { display:none!important }
-  #root .home-page .step-card { border:0!important; border-top:2px solid #137663!important; border-radius:0!important; padding:18px 0!important; box-shadow:none!important; transform:none!important }
-  #root .home-page .step-number { position:static!important; font:600 1rem system-ui!important; color:#006655!important; opacity:1!important; background:none!important }
-  #root .home-page .final-cta { background:#103745!important; border-radius:0!important; padding:32px 5%!important }
-  #root .final-cta :is(h2,p) { color:white!important; margin:6px 0!important }
-  #root .login-page.staff-entry { grid-template-columns:minmax(0,390px) minmax(0,420px); justify-content:center; align-items:stretch; align-content:center; background:#eef3f4!important }
-  #root .staff-context { background:#103745; padding:clamp(24px,4vw,48px); display:flex; flex-direction:column; justify-content:center; text-align:left }
-  #root .staff-context h2 { color:white!important; font-size:clamp(2.3rem,4vw,3.5rem)!important }
-  #root .staff-context span { color:#9de3d2; font-weight:600 }
-  #root .staff-context p { color:#e2eff1; line-height:1.65; margin:0 }
-  #root .staff-entry .staff-sign-in { border:1px solid #cedbdd!important; border-radius:0!important; margin:0!important; box-shadow:none!important; background:white!important }
-  #root .staff-sign-in::before,#root .admin-sidebar-nav .admin-nav-icon { display:none!important }
-  #root .admin-sidebar-nav button { display:flex!important; text-align:left; padding:12px 14px!important; border-radius:3px!important; color:#edf7fa!important; font-size:.95rem!important }
-  #root .admin-sidebar-nav button.is-active { background:#135956!important; box-shadow:inset 4px 0 #82dfc8!important }
-  #root .admin-modern-main :is(.admin-chart-card,.admin-table-card,.admin-kpi-card),#root .dashboard-page .dashboard-card { box-shadow:none!important; border-radius:4px!important; background:white!important }
-  #root .dashboard-page .stats-grid .stat-card { background:white!important; border-radius:0!important; box-shadow:none!important; transform:none!important }
-  #root .dashboard-page .stats-grid button[aria-pressed=true] { background:#dff1eb!important; box-shadow:inset 0 -4px #006655!important }
-  #root .dashboard-page .stats-grid button:hover { background:#eef7f5!important }
-  #root .dashboard-page .stats-grid div.stat-card { cursor:default; border-top:3px solid #426578!important }
-  #root .dashboard-page .stats-grid .stat-card span { color:#264955!important; font-size:.9375rem!important; letter-spacing:normal!important; text-transform:none!important }
-  #root .dashboard-page .stats-grid .stat-card strong { color:#103745!important }
-  @media(max-width:760px) {
-    #root .login-page.staff-entry { grid-template-columns:minmax(0,420px); padding:18px 12px!important }
-    #root .staff-context { padding:14px 20px }
-    #root .staff-context h2 { display:none }
-    #root .staff-context p { font-size:.925rem }
-    #root .home-page .steps-grid { grid-template-columns:1fr!important }
+  /* Public entry: a clear access point and a real three-stage handover guide. */
+  #root .app-v24 .home-page { background: white !important; }
+  #root .app-v24 .home-nav { gap: clamp(8px, 2vw, 24px); flex-wrap: wrap; }
+  #root .app-v24 .home-nav label { display: flex; align-items: center; gap: 6px; font-size: .875rem; }
+  #root .app-v24 .home-nav button { font-size: .875rem !important; min-height: 44px; }
+  #root .app-v24 .home-nav .login-button { padding-inline: 20px; color: white !important; }
+  #root .app-v24 .home-page .redesigned-hero {
+    width: min(92%, 1200px);
+    margin: auto;
+    padding: clamp(42px, 6vw, 92px) 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr);
+    align-items: center;
+    gap: clamp(28px, 5vw, 76px);
+    background: white !important;
+    text-align: start;
+  }
+  #root .app-v24 .hero-content { text-align: start; padding: 0; min-width: 0; }
+  #root .app-v24 .home-region { color: var(--rl-brand); font-size: .9rem; font-weight: 650; margin: 0 0 14px; }
+  #root .app-v24 .home-page .redesigned-hero h2 {
+    font: 650 clamp(2.25rem, 4.8vw, 4.25rem)/1.08 system-ui, "Segoe UI", sans-serif !important;
+    color: var(--rl-ink) !important;
+    letter-spacing: -.045em !important;
+    max-width: 16ch;
+    margin: 0 0 20px !important;
+    overflow-wrap: break-word;
+  }
+  #root .app-v24 .hero-content .hero-text {
+    font-size: clamp(1rem, 1.45vw, 1.125rem) !important;
+    line-height: 1.65;
+    max-width: 48ch;
+    margin: 0 0 26px;
+    color: var(--rl-muted);
+  }
+  #root .app-v24 .hero-actions { justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
+  #root .app-v24 .hero-actions button { padding: 12px 20px !important; }
+  #root .app-v24 .handover-guide {
+    text-align: start;
+    background: var(--rl-soft) !important;
+    color: var(--rl-ink);
+    border: 1px solid #ccdeda;
+    border-radius: var(--rl-radius);
+    padding: clamp(20px, 3vw, 34px);
+    min-width: 0;
+  }
+  #root .app-v24 .handover-guide h3 { font: 650 1.25rem/1.35 system-ui; margin: 0 0 16px; letter-spacing: normal; }
+  #root .app-v24 .handover-guide ol { padding: 0; margin: 0; list-style: none; }
+  #root .app-v24 .handover-guide li { position: relative; padding: 14px 0 14px 24px; border-top: 1px solid #ceded9; }
+  #root .app-v24 .handover-guide li::before {
+    content: ""; position: absolute; left: 0; top: 20px;
+    width: 9px; height: 9px; border-radius: 50%; background: var(--rl-brand);
+  }
+  #root .app-v24 .handover-guide p { font: 400 1rem/1.55 system-ui; color: var(--rl-muted); margin: 6px 0 0; }
+  #root .app-v24 .home-page :is(.content-section, .platform-section) {
+    width: min(92%, 1200px); margin: auto; padding: clamp(32px, 5vw, 60px) 0;
+    background: white !important; border-top: 1px solid var(--rl-line);
+  }
+  #root .app-v24 .home-page :is(.section-heading, .platform-copy) h2 {
+    font-size: clamp(1.65rem, 3vw, 2.4rem) !important; line-height: 1.16;
+    color: var(--rl-ink); letter-spacing: -.03em; margin: 0 0 12px;
+  }
+  #root .app-v24 .home-page :is(.section-heading, .platform-copy) p { color: var(--rl-muted); line-height: 1.6; }
+  #root .app-v24 .home-page .steps-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 26px; }
+  #root .app-v24 .home-page .step-card {
+    text-align: start; border: 0 !important; border-top: 2px solid var(--rl-brand) !important;
+    border-radius: 0 !important; padding: 16px 0 !important; background: white !important;
+    transform: none !important; box-shadow: none !important; min-width: 0;
+  }
+  #root .app-v24 .home-page .step-card::before { display: none !important; }
+  #root .app-v24 .home-page .step-number { position: static !important; color: var(--rl-brand) !important; font-size: .95rem !important; opacity: 1 !important; background: none !important; }
+  #root .app-v24 .home-page .step-card h3 { font-size: 1.05rem !important; margin: 10px 0 8px; }
+  #root .app-v24 .home-page .step-card p { font-size: .9375rem !important; line-height: 1.6; color: var(--rl-muted); }
+  #root .app-v24 .home-page .platform-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: clamp(24px, 5vw, 72px); }
+  #root .app-v24 .home-page .platform-list { margin-top: 22px; }
+  #root .app-v24 .home-page .platform-list > div { padding-block: 14px; }
+  #root .app-v24 .home-page .platform-list > div > span { display: none; }
+  #root .app-v24 .home-page .final-cta {
+    width: min(92%, 1200px); margin: 0 auto 40px; padding: clamp(24px, 4vw, 42px) !important;
+    background: #173f49 !important; border-radius: var(--rl-radius) !important; gap: 16px; min-height: 0;
+  }
+  #root .app-v24 .final-cta :is(h2, p) { color: white !important; margin: 6px 0; }
+  #root .app-v24 .final-cta .cta-button { background: white !important; color: #17473e !important; }
+  #root .app-v24 .modern-footer { padding: 34px max(4vw, 16px) 22px; gap: 28px; background: #173741 !important; }
+  #root .app-v24 .modern-footer :is(.brand h1, .footer-links strong) { color: white !important; }
+  #root .app-v24 .modern-footer :is(.brand p, .footer-brand > p, .footer-links span, .footer-links button, .footer-bottom) {
+    color: #d6e6e7 !important; font-size: .875rem !important;
+  }
+
+  /* Sign-in: real identity, readable form, no imagery or external requests. */
+  #root .app-v24 .login-page.staff-entry {
+    display: grid; grid-template-columns: minmax(0, 370px) minmax(0, 440px);
+    justify-content: center; align-items: stretch; align-content: center;
+    gap: 0; padding: 36px 16px !important; min-height: 100vh;
+    background: var(--rl-canvas) !important;
+  }
+  #root .app-v24 .staff-context {
+    background: #173f49; padding: clamp(24px, 4vw, 44px);
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    text-align: start; border-radius: var(--rl-radius) 0 0 var(--rl-radius); min-width: 0;
+  }
+  #root .app-v24 .staff-context span { color: #b8e8da; font-weight: 600; }
+  #root .app-v24 .staff-context h2 { color: white !important; font: 650 clamp(1.75rem, 3vw, 2.5rem)/1.16 system-ui !important; letter-spacing: -.025em !important; margin: 0 !important; }
+  #root .app-v24 .staff-context p { color: #e3eff0; line-height: 1.65; margin: 0; max-width: 33ch; }
+  #root .app-v24 .staff-entry .staff-sign-in {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100% !important; max-width: 440px !important; min-width: 0; box-sizing: border-box;
+    margin: 0 !important; padding: clamp(24px, 4vw, 40px) !important;
+    border: 1px solid var(--rl-line) !important; border-radius: 0 var(--rl-radius) var(--rl-radius) 0 !important;
+    background: white !important; box-shadow: none !important; gap: 0; text-align: start;
+  }
+  #root .app-v24 .staff-sign-in::before { display: none !important; }
+  #root .app-v24 .staff-sign-in .official-login-logo { width: 150px; height: auto; padding: 0; margin: 0 0 22px; align-self: start; }
+  #root .app-v24 .staff-sign-in h2 { font: 650 1.65rem/1.2 system-ui !important; letter-spacing: -.03em !important; margin: 0; text-align: start; }
+  #root .app-v24 .staff-sign-in h2 + p { color: var(--rl-muted); font-size: 1rem !important; margin: 8px 0; text-align: start; }
+  #root .app-v24 .staff-sign-in label { margin: 18px 0 6px; text-align: start; font-size: .9375rem; }
+  #root .app-v24 .staff-sign-in input { margin: 0; width: 100%; padding: 11px 12px; box-sizing: border-box; }
+  #root .app-v24 .staff-sign-in button[type=submit] { margin: 24px 0 8px; }
+  #root .app-v24 .staff-sign-in :is(.text-button, .back-button) { min-height: 44px; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Clinical workspaces: high-density status summaries and clear work queues. */
+  #root .app-v24 .dashboard-page { min-width: 0; }
+  #root .app-v24 .clinical-workspace { width: min(94%, 1280px); max-width: none; padding: 28px 0 56px; }
+  #root .app-v24 .clinical-workspace .dashboard-title { margin: 0 0 14px; padding: 0; }
+  #root .app-v24 .clinical-workspace .dashboard-title h2 {
+    margin: 0; font-size: clamp(1.5rem, 2.6vw, 2rem) !important; letter-spacing: -.025em !important;
+  }
+  #root .app-v24 .clinical-workspace .dashboard-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px;
+    padding: 0 !important; border: 0 !important; background: transparent !important;
+  }
+  #root .app-v24 .clinical-workspace .dashboard-actions h2 { font: 600 1.125rem/1.35 system-ui; margin: 0 auto 0 0; text-align: start; }
+  #root .app-v24 .clinical-workspace .dashboard-actions .primary-button { order: 0; }
+  #root .app-v24 .clinical-workspace .dashboard-actions button { width: auto; }
+  #root .app-v24 :is(.clinical-workspace .stats-grid, .admin-modern-main .admin-kpi-grid) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)) !important;
+    gap: 10px !important; margin: 0 0 22px; padding: 0; background: transparent;
+  }
+  #root .app-v24 :is(.clinical-workspace .stats-grid .stat-card, .admin-modern-main .admin-kpi-card) {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+    gap: 6px; min-width: 0; min-height: 96px; height: auto; padding: 16px !important;
+    background: white !important; border: 1px solid var(--rl-line) !important;
+    border-radius: var(--rl-radius) !important; box-shadow: none !important; transform: none !important;
+    text-align: start; color: var(--rl-ink); overflow-wrap: anywhere;
+  }
+  #root .app-v24 :is(.stat-card, .admin-kpi-card) :is(span, small) {
+    color: var(--rl-muted) !important; font: 550 .875rem/1.4 system-ui !important;
+    text-transform: none !important; letter-spacing: normal !important; opacity: 1;
+  }
+  #root .app-v24 :is(.stat-card, .admin-kpi-card) strong {
+    color: var(--rl-ink) !important; font: 650 clamp(1.5rem, 2.5vw, 1.9rem)/1.15 system-ui !important;
+    font-variant-numeric: tabular-nums;
+  }
+  #root .app-v24 :is(.admin-kpi-card, .stat-card)::before,
+  #root .app-v24 :is(.admin-kpi-card, .stat-card)::after,
+  #root .app-v24 .admin-kpi-card .admin-kpi-icon { display: none !important; }
+  #root .app-v24 button.stat-card[aria-pressed="true"] {
+    background: var(--rl-soft) !important; border-color: var(--rl-brand) !important;
+    box-shadow: inset 0 -3px var(--rl-brand) !important;
+  }
+  #root .app-v24 :is(button.stat-card, button.admin-kpi-card):enabled:hover { background: #eff7f4 !important; border-color: var(--rl-brand) !important; }
+  #root .app-v24 .stats-grid div.stat-card { cursor: default; }
+
+  #root .app-v24 :is(.dashboard-card, .admin-chart-card, .admin-table-card, .aggregate-draft, .aggregate-chart) {
+    background: white !important; color: var(--rl-ink); border: 1px solid var(--rl-line) !important;
+    border-radius: var(--rl-radius) !important; box-shadow: none !important; text-align: start; min-width: 0;
+  }
+  #root .app-v24 .clinical-workspace .dashboard-card { padding: clamp(16px, 2.6vw, 26px) !important; }
+  #root .app-v24 .dashboard-card .form-header h3 { font-size: 1.2rem !important; letter-spacing: -.015em !important; }
+  #root .app-v24 .dashboard-card .form-header p { font-size: .9375rem !important; color: var(--rl-muted); }
+  #root .app-v24 .referral-list-toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
+    border-bottom: 1px solid var(--rl-line); padding: 12px 0 18px; margin-bottom: 8px;
+  }
+  #root .app-v24 .referral-list-toolbar :is(.referral-search-field, .referral-view-filter) {
+    display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+    margin: 0; min-width: 0; font-size: .875rem; text-align: start;
+  }
+  #root .app-v24 .referral-search-field { flex: 1 1 280px; max-width: 440px; }
+  #root .app-v24 .referral-view-filter { flex: 0 1 270px; }
+  #root .app-v24 .referral-list-toolbar :is(input, select) { width: 100%; box-sizing: border-box; margin: 0; }
+  #root .app-v24 .referral-match-count { color: var(--rl-muted); font-size: .875rem; font-variant-numeric: tabular-nums; align-self: center; }
+  #root .app-v24 .dashboard-card .referral-list { gap: 0 !important; }
+  #root .app-v24 .dashboard-card .referral-list .referral-item {
+    border: 0 !important; border-bottom: 1px solid var(--rl-line) !important; border-radius: 0 !important;
+    padding: 16px 8px !important; background: white !important; box-shadow: none !important;
+    text-align: start; min-width: 0; overflow-wrap: anywhere;
+  }
+  #root .app-v24 .referral-item > div { min-width: 0; }
+  #root .app-v24 button.referral-item:hover { background: #f2f8f6 !important; }
+  #root .app-v24 .referral-item :is(p, small) { font-size: .875rem !important; line-height: 1.5; }
+  #root .app-v24 .referral-item strong { font-size: .9375rem !important; }
+  #root .app-v24 .referral-item .referral-actions button { white-space: normal; min-height: 44px; }
+  #root .app-v24 :is(.dashboard-card, .admin-modern-main) :is(th, td) {
+    text-align: start; padding: 12px 14px; line-height: 1.45; font-size: .925rem !important;
+    border-bottom: 1px solid var(--rl-line);
+  }
+  #root .app-v24 :is(.dashboard-card, .admin-modern-main) th { background: #edf3f3; color: #28484e; text-transform: none; letter-spacing: normal; font-weight: 650; }
+  #root .app-v24 .health-reports :is(p, li, summary) { font-size: 1rem; line-height: 1.6; max-width: 78ch; }
+  #root .app-v24 .health-reports summary { cursor: pointer; font-weight: 600; padding-block: 10px; }
+
+  /* Administration: stable navigation, visible selection, accessible directory search. */
+  #root .app-v24 .admin-workspace { width: 100%; max-width: none; padding: 0; }
+  #root .app-v24 .admin-workspace:not(:has(.admin-modern-shell)) { width: min(94%, 1280px); padding: 28px 0 56px; }
+  #root .app-v24 .admin-modern-shell { background: var(--rl-canvas) !important; }
+  #root .app-v24 .admin-modern-sidebar { background: #173741 !important; box-shadow: none !important; border-radius: 0 !important; }
+  #root .app-v24 .admin-sidebar-nav .admin-nav-icon { display: none !important; }
+  #root .app-v24 .admin-sidebar-nav button { display: flex !important; min-height: 44px !important; text-align: start; padding: 10px 14px !important; border-radius: 5px !important; color: #e9f3f4 !important; font-size: .925rem !important; }
+  #root .app-v24 .admin-sidebar-nav button[aria-current="page"] { background: #1d625b !important; box-shadow: inset 4px 0 #a3ead4 !important; }
+  #root .app-v24 .admin-sidebar-section-label { color: #b7ced2 !important; }
+  #root .app-v24 .admin-modern-sidebar :focus-visible { outline-color: #a3ead4 !important; }
+  #root .app-v24 .admin-modern-topbar { background: white !important; border-bottom: 1px solid var(--rl-line) !important; padding: 12px 20px !important; box-shadow: none !important; }
+  #root .app-v24 .admin-modern-content, #root .app-v24 .admin-modern-search { min-width: 0 !important; }
+  #root .app-v24 .admin-modern-search { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; height: auto !important; max-width: 100% !important; }
+  #root .app-v24 .admin-modern-search input { flex: 1 1 130px; min-width: 0; }
+  #root .app-v24 .admin-modern-search select { flex: 0 1 auto; }
+  #root .app-v24 .admin-modern-main .admin-modern-heading h2 { font-size: clamp(1.5rem, 3vw, 2rem) !important; }
+  #root .app-v24 .admin-modern-main .admin-modern-heading p { font-size: .9375rem !important; color: var(--rl-muted) !important; line-height: 1.55; }
+  #root .app-v24 .admin-mobile-nav button { min-height: 44px; white-space: normal; }
+  #root .app-v24 .admin-mobile-nav button[aria-current="page"] { background: var(--rl-brand) !important; color: white !important; }
+  #root .app-v24 .admin-modern-table-wrap { max-width: 100%; overflow-x: auto !important; }
+
+  @media (max-width: 900px) {
+    #root .app-v24 .admin-modern-topbar { padding: 12px !important; flex-wrap: wrap; }
+    #root .app-v24 .admin-mobile-nav { flex-wrap: wrap; gap: 6px; }
+    #root .app-v24 .admin-mobile-nav button { flex: 1 1 135px; }
+  }
+  @media (max-width: 780px) {
+    #root .app-v24 .home-page :is(.redesigned-hero, .platform-section) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    #root .app-v24 .home-page .steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #root .app-v24 .home-page .redesigned-hero h2 { max-width: 18ch; }
+    #root .app-v24 .login-page.staff-entry { grid-template-columns: minmax(0, 440px); padding: 18px 12px !important; align-content: start; }
+    #root .app-v24 .staff-context { padding: 20px; border-radius: var(--rl-radius) var(--rl-radius) 0 0; }
+    #root .app-v24 .staff-context h2 { font-size: 1.5rem !important; }
+    #root .app-v24 .staff-entry .staff-sign-in { border-radius: 0 0 var(--rl-radius) var(--rl-radius) !important; }
+    #root .app-v24 .clinical-workspace .dashboard-actions h2 { flex-basis: 100%; }
+    #root .app-v24 .clinical-workspace .dashboard-actions button { flex: 1 1 140px; }
+    #root .app-v24 :is(.clinical-workspace .stats-grid, .admin-modern-main .admin-kpi-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #root .app-v24 :is(.clinical-workspace .stats-grid .stat-card, .admin-modern-main .admin-kpi-card) { padding: 12px !important; }
+  }
+  @media (max-width: 480px) {
+    #root .app-v24 :is(.topbar, .dashboard-header) { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+    #root .app-v24 .dashboard-header-actions { width: 100%; justify-content: flex-start; }
+    #root .app-v24 .dashboard-header-actions button { flex: 1 1 130px; }
+    #root .app-v24 .home-nav { width: 100%; justify-content: space-between; }
+    #root .app-v24 .home-page .steps-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    #root .app-v24 .hero-actions button { width: 100%; }
+    #root .app-v24 .modern-footer { grid-template-columns: 1fr; gap: 18px; }
+    #root .app-v24 .footer-links { justify-content: flex-start; gap: 24px; }
+    #root .app-v24 .footer-bottom { flex-wrap: wrap; gap: 8px; }
+    #root .app-v24 .referral-list-toolbar :is(.referral-view-filter, .referral-search-field) { flex-basis: 100%; max-width: none; }
+    #root .app-v24 .referral-list-toolbar button { width: 100%; }
+    #root .app-v24 .clinical-workspace .dashboard-card { padding: 14px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #root .app-v24 :is(button, a) { transition: none !important; animation: none !important; }
   }
 }

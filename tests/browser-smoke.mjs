@@ -191,6 +191,18 @@ try {
   }
   const referralButton = page.getByRole("button").filter({hasText:marker});
   await referralButton.waitFor();
+  const search = page.getByLabel("Find a referral");
+  await search.fill("no-such-synthetic-referral");
+  await page.getByText("No referrals match your search in this view.").waitFor();
+  assert.equal(await referralButton.count(), 0);
+  await search.fill(marker.toLowerCase());
+  await referralButton.waitFor();
+  await page.getByRole("button", {name:"Clear search", exact:true}).click();
+  assert.equal(await search.inputValue(), "");
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({width, height: 840});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `PHC dashboard overflow at ${width}px`);
+  }
   await tabTo(referralButton);
   await page.keyboard.press("Enter");
   const feedback = page.getByRole("region", {name:"Final hospital feedback"});
