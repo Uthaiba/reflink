@@ -133,3 +133,23 @@ export function storeDeviceDraft(storage, ownerId, envelope) {
   storage.setItem(slot, JSON.stringify(envelope));
   return slot;
 }
+
+// Capture only matching account-scoped envelopes before submission.
+export function snapshotSubmittedDraft(storage, ownerId, draftId) {
+  const prefix = draftStorageKey(ownerId);
+  return [prefix, prefix + ':' + draftId].flatMap(slot => {
+    const raw = storage.getItem(slot);
+    try {
+      const row = JSON.parse(raw);
+      return row?.ownerId === ownerId && row.draftId === draftId && row.version === VERSION
+        ? [{ slot, raw }] : [];
+    } catch { return []; }
+  });
+}
+
+// Do not remove a draft changed while the request was in flight.
+export function clearConfirmedDraft(storage, snapshot) {
+  for (const { slot, raw } of snapshot) {
+    if (storage.getItem(slot) === raw) storage.removeItem(slot);
+  }
+}

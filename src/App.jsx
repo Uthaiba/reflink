@@ -11,7 +11,7 @@ import { commitClinicalUpdate } from "./lib/clinicalSaveRecovery.js";
 import { assessmentFormFor, inpatientFormFor, hasClinicalFormChanges } from "./lib/clinicalFormState.js";
 import { confirmClinicalNavigation, registerClinicalDraft } from "./lib/clinicalDraftNavigation.js";
 import EncryptedDraftPanel from "./components/EncryptedDraftPanel.jsx";
-import { restoreDraftData } from "./lib/encryptedDrafts.js";
+import { restoreDraftData, snapshotSubmittedDraft, clearConfirmedDraft } from "./lib/encryptedDrafts.js";
 import { createReferralOnce } from "./lib/referralSubmission.js";
 import { initialInvestigationRecords, saveInvestigation, uploadInitialInvestigationFiles } from "./lib/investigationUpdates.js";
 const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true";
@@ -3087,6 +3087,10 @@ provisional_diagnosis: "",
           "sent",
       };
 
+      let draftSnapshot = [];
+      try {
+        if (ownerId === user.id) draftSnapshot = snapshotSubmittedDraft(localStorage, ownerId, clientSubmissionId.current);
+      } catch { /* Storage failure must not prevent referral submission. */ }
       const insertedReferral = await createReferralOnce(
         supabase, referralPayload, clientSubmissionId.current, fromDeviceDraft
       );
@@ -3129,6 +3133,10 @@ provisional_diagnosis: "",
       });
       setPrintDraft(savedReferral);
 
+      if (!attachmentWarning) {
+        try { clearConfirmedDraft(localStorage, draftSnapshot); }
+        catch { attachmentWarning = " Referral saved; remove the remaining device draft manually."; }
+      }
       setMessage(
         `Referral saved. REFLINK ID: ${referralNumber}.${attachmentWarning}`
       );
