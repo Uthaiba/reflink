@@ -16,6 +16,7 @@ import { createReferralOnce } from "./lib/referralSubmission.js";
 import { initialInvestigationRecords, saveInvestigation, uploadInitialInvestigationFiles } from "./lib/investigationUpdates.js";
 const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true";
 import { changeAccountPassword, resolvePasswordChangeMode } from "./lib/passwordChange.js";
+import { resolveRecoveryRedirect } from "./lib/recoveryRedirect.js";
 import { getLegacyDiagnosisStatus } from "./lib/diagnosisRecords.js";
 import { inspectInvestigationAttachment } from "./lib/investigationAttachmentRecovery.js";
 import { validateInvestigationFile, validateInvestigationFileContent, uploadResumableInvestigation } from "./lib/investigationAttachments.js";
@@ -1641,11 +1642,13 @@ const handleSignIn = async () => {
     setLoading(true);
 
     try {
+      const redirectTo = resolveRecoveryRedirect(window.location.origin, import.meta.env.VITE_PASSWORD_RESET_REDIRECT_URL);
+      if (!redirectTo) throw new Error("Password recovery is unavailable at this address. Open the approved REFLINK website and try again.");
       const { error } =
         await supabase.auth.resetPasswordForEmail(
           resetEmail,
           {
-            redirectTo: window.location.origin,
+            redirectTo,
           }
         );
 
