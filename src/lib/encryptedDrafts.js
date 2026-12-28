@@ -93,7 +93,7 @@ export function purgeExpiredDrafts(storage, now = Date.now()) {
       try {
         const row = JSON.parse(storage.getItem(key));
         if (row?.version === VERSION && Number.isSafeInteger(row.expiresAt) &&
-            row.expiresAt <= now && key === draftStorageKey(row.ownerId)) storage.removeItem(key);
+            row.expiresAt <= now && (key === draftStorageKey(row.ownerId) || key === draftStorageKey(row.ownerId) + ":" + row.draftId)) storage.removeItem(key);
       } catch { /* Preserve unreadable entries for recovery. */ }
     }
   } catch { /* Device storage unavailable. */ }
@@ -105,4 +105,31 @@ if (typeof window !== "undefined") {
   purge();
   window.addEventListener("focus", purge);
   window.setInterval(purge, 60000);
+}
+
+// Keep the legacy slot readable; new drafts use separate account-scoped slots.
+export function listDeviceDrafts(storage, ownerId, now = Date.now()) {
+  const prefix = draftStorageKey(ownerId);
+  const rows = [];
+  for (let i = 0; i < storage.length; i++) {
+    const slot = storage.key(i);
+    if (slot !== prefix && !slot?.startsWith(prefix + ':')) continue;
+    try {
+      const row = JSON.parse(storage.getItem(slot));
+      if (row?.ownerId === ownerId && row.version === VERSION && row.expiresAt > now &&
+          (slot === prefix || slot === prefix + ':' + row.draftId)) {
+        rows.push({ slot, draftId: row.draftId, expiresAt: row.expiresAt });
+      }
+    } catch { /* Do not destroy unreadable drafts. */ }
+  }
+  return rows.sort((a,b) => b.expiresAt - a.expiresAt);
+}
+
+export function storeDeviceDraft(storage, ownerId, envelope) {
+  if (envelope.ownerId !== ownerId || !/^[0-9a-f-]{36}$/i.test(envelope.draftId)) throw new Error('Invalid draft owner or ID.');
+  const slot = draftStorageKey(ownerId) + ':' + envelope.draftId;
+  const rows = listDeviceDrafts(storage, ownerId);
+  if (!rows.some(row => row.slot === slot) && rows.length >= 5) throw new Error('Device draft limit reached.');
+  storage.setItem(slot, JSON.stringify(envelope));
+  return slot;
 }
