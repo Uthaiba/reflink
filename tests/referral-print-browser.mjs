@@ -28,7 +28,9 @@ const referral = {
 };
 const harness = `<!doctype html><html><body><div id="root"></div><script type="module">
 import React from 'react'; import {createRoot} from 'react-dom/client';
-import {PrintReferralSheet, NewReferralForm} from '/src/App.jsx';
+import {PrintReferralSheet} from '/src/components/clinical/ReferralDetails.jsx';
+import NewReferralForm from '/src/components/clinical/NewReferralForm.jsx';
+import '/src/App.jsx';
 import '/src/index.css';
 createRoot(document.getElementById('root')).render(location.search === '?draft' ? React.createElement(NewReferralForm, {ownerId:'synthetic',referringFacilityId:'test'}) : React.createElement('div', {style:{height:'5000px'}}, 'SCREEN CONTENT MUST NOT PRINT', React.createElement(PrintReferralSheet,{referral:${JSON.stringify(referral)}})));
 </script></body></html>`;
@@ -36,9 +38,7 @@ await build({logLevel:'warn'});
 const server = await createServer({
   define: { 'import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED': JSON.stringify('true'), 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://synthetic.invalid'), 'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('synthetic-public-client') },
   server: { host: '127.0.0.1', port: 4181, strictPort: true },
-  plugins: [{name:'synthetic-print-harness', transform(code, id) {
-    if (id.endsWith('/src/App.jsx')) return code + '\nexport { NewReferralForm };';
-  }, configureServer(server) {
+  plugins: [{name:'synthetic-print-harness', configureServer(server) {
     // Serve the generated worker and its bundled assets on the form fixture's origin.
     server.middlewares.use((req, res, next) => {
       const path = req.url.split('?')[0];

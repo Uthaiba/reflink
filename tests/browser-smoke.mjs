@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 import { createServer, preview } from "vite";
+import { inspectBuildAssets } from "../scripts/check-build-assets.mjs";
 
 execFileSync("npm", ["run", "build"], { stdio: "pipe", env: { ...process.env,
   VITE_SUPABASE_URL: "https://reflink-synthetic.invalid", VITE_SUPABASE_ANON_KEY: "synthetic-public-client",
   VITE_PWA_ENABLED: "true",
 } });
+const buildAssets = inspectBuildAssets();
+assert.ok(buildAssets.budgetPassed, "HTML entry-script budget exceeded");
 const production = await preview({ preview: { host: "127.0.0.1", port: 4179, strictPort: true } });
 const harness = `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1" /></head><body><div id="root"></div><script type="module">
 import React from 'react';
@@ -70,11 +73,17 @@ try {
   assert.ok(cachedPaths.includes("/index.html"));
   for (const asset of ["/reflink-logo.png", "/reflink-symbol.png"]) assert.ok(cachedPaths.includes(asset), asset);
   assert.ok(cachedPaths.every((path) => path === "/index.html" || path === "/manifest.webmanifest" || ["/reflink-icon.svg", "/reflink-logo.png", "/reflink-symbol.png"].includes(path) || /^\/assets\/[^/]+\.(js|css)$/.test(path)));
+  for (const asset of buildAssets.assets) assert.ok(cachedPaths.includes(asset), `Offline cache missing ${asset}`);
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => document.getElementById("root")?.textContent.includes("REFLINK"));
   assert.ok((await page.locator("body").textContent()).includes("Connection unavailable"));
-  console.log("browser_offline_static_shell_and_cache_boundary: passed");
+  // Evaluate route modules without rendering them or accessing any clinical data.
+  // Their dependencies must be available after a fresh offline reload.
+  for (const routeAsset of buildAssets.routeAssets) {
+    await page.evaluate(async path => { await import(path); }, routeAsset);
+  }
+  console.log("browser_offline_static_shell_and_cache_boundary_and_lazy_routes: passed");
   await context.setOffline(false);
   await page.goto("http://127.0.0.1:4180/__synthetic-chart");
   await page.getByRole("heading", { name: "Synthetic facility activity visualization" }).waitFor();
