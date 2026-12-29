@@ -32,6 +32,7 @@ export default function HospitalFeedback({referral, onComplete}) {
         p_referred_further_to:f.get("destination"),p_additional_notes:null
       });
       if(error || data?.[0]?.referral_status!=="completed") throw Error();
+      setReady(false);
       setMessage("Final hospital feedback sent.");onComplete(data[0].completed_at);
     } catch {setMessage("Submission could not be confirmed. Reopen the referral to check the saved feedback before retrying.");}
     finally {lock.current=false;setBusy(false);}
@@ -48,7 +49,7 @@ export default function HospitalFeedback({referral, onComplete}) {
         <label>Treatment provided<textarea name="treatment" maxLength={6000}/></label>
         <label>Follow-up instructions<textarea name="plan" defaultValue={referral.follow_up_plan} maxLength={4000}/></label>
         <button type="submit">Send final feedback and complete hospital handoff</button>
-      </fieldset></form> : <p>No final hospital feedback recorded.</p>)}
+      </fieldset></form> : <p>{message==="Final hospital feedback sent." ? "Feedback details unavailable. Reopen this referral to verify." : "No final hospital feedback recorded."}</p>)}
     {referral.status === "completed" && <ClinicalAddenda key={referral.id} referralId={referral.id} />}
   </section>;
 }

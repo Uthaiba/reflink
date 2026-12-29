@@ -341,3 +341,14 @@
     #root .app-v24 :is(button, a) { transition: none !important; animation: none !important; }
   }
 }
+
+@media screen {
+  #root .synthetic-notice { background:#fff2cb; color:#593700; padding:6px 12px; text-align:center; font-weight:600; }
+  #root .clinical-entry :is(textarea,select,input:not([type]),input:is([type=text],[type=tel],[type=number],[type=password],[type=date])) {
+    display:block; width:100%; min-width:0; max-width:100%; box-sizing:border-box;
+    padding:10px 12px; margin-block:5px 12px; line-height:1.5;
+  }
+  #root .clinical-entry textarea { min-height:7rem; resize:vertical; }
+  #root .clinical-entry label:not(:has(input[type=checkbox],input[type=radio])) { display:block; line-height:1.5; }
+}
+@media print { .synthetic-notice { display:none; } }

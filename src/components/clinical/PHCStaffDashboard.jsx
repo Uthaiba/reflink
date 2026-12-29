@@ -356,6 +356,7 @@ export default function PHCStaffDashboard({ onNewReferral }) {
      ========================================================= */
 
   const filterLabels = {
+    completed: "Completed Referrals",
     all: "All Referrals",
     sent: "New Referrals",
     acknowledged:
@@ -592,6 +593,11 @@ export default function PHCStaffDashboard({ onNewReferral }) {
           <strong>
             {discharged}
           </strong>
+        </button>
+        <button type="button" className="stat-card" aria-pressed={activeFilter === "completed"}
+          onClick={() => handleFilterClick("completed")}>
+          <span>Completed</span>
+          <strong>{referrals.filter(row => row.status === "completed").length}</strong>
         </button>
 
       </div>

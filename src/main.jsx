@@ -23,6 +23,8 @@ window.addEventListener('pageshow', event => {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    {import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') === 'https://rcskuzmvyugbanygizri.supabase.co' &&
+      <div className="synthetic-notice">REFLINK staging · Use synthetic records only</div>}
     <ConnectivityNotice />
     <Suspense fallback={<p role="status">Loading REFLINK workspace…</p>}><App /></Suspense>
   </StrictMode>,

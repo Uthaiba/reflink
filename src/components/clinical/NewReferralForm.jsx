@@ -879,7 +879,7 @@ provisional_diagnosis: "",
         }}
       />}
 
-      <form onSubmit={handleSubmit}>
+      <form className="clinical-entry" onSubmit={handleSubmit}>
 
         <h3>
           {t("patientInformation")}

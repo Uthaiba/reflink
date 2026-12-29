@@ -1349,6 +1349,10 @@ const handleStartAssessment = async (referralId) => {
         </div>
 
         <div className="stat-card">
+          <span>Under Assessment</span>
+          <strong>{referrals.filter(row => row.status === "under_assessment").length}</strong>
+        </div>
+        <div className="stat-card">
           <span>
             Closed Referrals
           </span>
@@ -1690,7 +1694,7 @@ const handleStartAssessment = async (referralId) => {
                 ADMISSION
                 ================================================= */}
 
-            <form
+            <form className="clinical-entry"
               onSubmit={
                 handleSaveAdmission
               }
@@ -1803,7 +1807,7 @@ const handleStartAssessment = async (referralId) => {
                 DISCHARGE
                 ================================================= */}
 
-            <form
+            <form className="clinical-entry"
               onSubmit={
                 handleDischargePatient
               }
@@ -2022,7 +2026,7 @@ const handleStartAssessment = async (referralId) => {
                   </p>
                 </div>
 
-                <form
+                <form className="clinical-entry"
                   onSubmit={
                     handleSaveAssessment
                   }
