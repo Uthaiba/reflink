@@ -144,7 +144,15 @@ try {
     await first.locator('#draft-passphrase').fill(secret);
     await first.getByRole('button', {name:'Save encrypted draft'}).click();
     await first.getByText(/Encrypted draft saved on this device/).waitFor();
-    const readEnvelope = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+    const readEnvelope = page => page.evaluate(key => {
+      const slots = Object.keys(localStorage).filter(
+        slot => slot === key || slot.startsWith(key + ':')
+      );
+      if (slots.length !== 1) {
+        throw new Error(`Expected one synthetic draft; found ${slots.length}`);
+      }
+      return JSON.parse(localStorage.getItem(slots[0]));
+    }, storageKey);
     const original = await readEnvelope(first);
     assert.ok(original.draftId);
     assert.ok(!JSON.stringify(original).includes('SYNTHETIC-RESTART'));

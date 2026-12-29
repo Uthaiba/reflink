@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 import { createServer, preview } from "vite";
 import { inspectBuildAssets } from "../scripts/check-build-assets.mjs";
 
-execFileSync("npm", ["run", "build"], { stdio: "pipe", env: { ...process.env,
+execFileSync(process.execPath, [process.env.npm_execpath, "run", "build"], { stdio: "pipe", env: { ...process.env,
   VITE_SUPABASE_URL: "https://reflink-synthetic.invalid", VITE_SUPABASE_ANON_KEY: "synthetic-public-client",
   VITE_PWA_ENABLED: "true",
 } });
@@ -185,12 +185,41 @@ try {
   });
   async function signIn(tab) {
     await tab.goto("http://127.0.0.1:4180/");
-    await tab.getByRole("button", {name:"Sign In", exact:true}).first().click();
-    await tab.locator('input[type="email"]').fill(user.email);
-    await tab.locator('input[type="password"]').fill(crypto.randomUUID());
-    await tab.getByRole("button", {name:"Sign In", exact:true}).last().click();
+
+    const email = tab.locator('#staff-email:visible');
+    const password = tab.locator('#staff-password:visible');
+    const landing = tab.locator('button.login-button:visible');
+    const signOut = tab.getByRole("button", {
+      name: "Sign Out", exact: true
+    });
+
+    await tab.waitForFunction(() => {
+      const visible = el => el && el.getClientRects().length > 0;
+      return visible(document.querySelector('#staff-email')) ||
+        visible(document.querySelector('button.login-button')) ||
+        [...document.querySelectorAll('button')].some(
+          el => visible(el) && el.textContent.trim() === 'Sign Out'
+        );
+    });
+
+    if (await signOut.isVisible()) {
+      return;
+    }
+
+    if (!(await email.isVisible())) {
+      await landing.click();
+    }
+
+    await email.waitFor({state:"visible"});
+    await email.fill(user.email);
+    await password.fill(crypto.randomUUID());
+
+    await tab.locator('form.staff-sign-in button[type="submit"]').click();
+
+    await signOut.waitFor({state:"visible"});
   }
-  await signIn(page);
+
+await signIn(page);
   async function tabTo(control) {
     for (let tabs = 0; tabs < 100; tabs++) {
       if (await control.evaluate(el => el === document.activeElement)) return;
