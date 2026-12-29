@@ -1,3 +1,4 @@
+import { deploymentPolicy } from './scripts/deployment-policy.mjs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
@@ -17,4 +18,11 @@ function staticOfflineShell() {
     },
   };
 }
-export default defineConfig({ plugins: [react(), staticOfflineShell()] })
+export default defineConfig({ plugins: [react(), staticOfflineShell(), {
+  name: 'reflink-deployment-policy',
+  apply: 'build',
+  transformIndexHtml() {
+    const content = deploymentPolicy(process.env)
+    return content ? [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content }, injectTo: 'head-prepend' }] : []
+  }
+}] })
