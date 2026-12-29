@@ -11,7 +11,8 @@ import { getStatusLabel } from "../../lib/referralLabels.js";
 import HospitalFeedback from "../HospitalFeedback.jsx";
 import { formatDiagnosisSummary, getInvestigationRecords, formatClinicalLabel, normalizeInvestigationRecord, PrintReferralSheet, printReferralForm, ReferralSourceDetails, ReferralTimeline } from "./ReferralDetails.jsx";
 
-const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true";
+const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true" ||
+  (import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED == null && import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "") === "https://rcskuzmvyugbanygizri.supabase.co");
 
 /* =========================================================
    RECEIVING FACILITY DASHBOARD

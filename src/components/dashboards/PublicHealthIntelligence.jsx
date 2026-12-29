@@ -1,7 +1,8 @@
+import ReferralFigures from "./ReferralFigures.jsx";
 import AggregateChart from "./AggregateChart.jsx";
 import { createAggregateDraft } from "../../lib/aggregatePresentation.js";
 import "../../aggregate-reporting.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
 import { loadPublicHealthReport } from "../../lib/publicHealthReports.js";
 import { escapeCsvCell } from "../../lib/reportingUtils.js";
@@ -17,6 +18,23 @@ export default function PublicHealthIntelligence() {
   const [datasetKey, setDatasetKey] = useState("volume");
   const requestId = useRef(0);
 
+  const [live,setLive] = useState(true);
+  useEffect(() => {
+    if (!report || !live || loading) return;
+    const id = requestId.current;
+    let pending = false;
+    const timer = setInterval(async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      try {
+        const next = await loadPublicHealthReport(supabase,month);
+        if (id === requestId.current) setReport(next);
+      } catch {
+        if (id === requestId.current) { setReport(null); setError("Refresh failed. Generate the report again."); }
+      } finally { pending = false; }
+    },60000);
+    return () => {clearInterval(timer); if (requestId.current === id) requestId.current++;};
+  },[report,month,live,loading]);
   const load = async (event) => {
     event.preventDefault();
     const id = ++requestId.current;
@@ -70,6 +88,8 @@ export default function PublicHealthIntelligence() {
     {!report && !error && !loading && <p>Select a calendar month to retrieve the approved aggregate reports.</p>}
     {report && <>
       <p role="status">Reporting period {report.period.start} to {report.period.end}. Retrieved {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(report.generatedAt))} (Lagos). Current or future months may be incomplete.</p>
+      <label><input type="checkbox" checked={live} onChange={event=>setLive(event.target.checked)}/> Refresh every minute while visible</label>
+      <ReferralFigures key={report.generatedAt} report={report} month={month}/>
       <label htmlFor="rphi-dataset">Report to explore</label>
       <select id="rphi-dataset" className="rphi-dataset" value={datasetKey}
         onChange={(event) => setDatasetKey(event.target.value)}>

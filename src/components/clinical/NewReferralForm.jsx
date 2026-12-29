@@ -13,7 +13,8 @@ import { validateInvestigationFile } from "../../lib/investigationAttachments.js
 import { formatPatientAge, normalizePatientAgeToMonths } from "../../lib/referralLabels.js";
 import { getInvestigationResultConfig, getInvestigationResultLabel, PrintReferralSheet, printReferralForm } from "./ReferralDetails.jsx";
 
-const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true";
+const atomicInvestigationUpdatesEnabled = import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED === "true" ||
+  (import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED == null && import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "") === "https://rcskuzmvyugbanygizri.supabase.co");
 
 /* =========================================================
    NEW REFERRAL FORM
@@ -201,6 +202,7 @@ const INVESTIGATION_CATEGORIES = {
   ],
 };
 function InvestigationResultEditor({ item, onChange, onFileChange }) {
+  const [fileError, setFileError] = useState("");
   const config = getInvestigationResultConfig(item?.investigation);
   return (
     <div className="referral-investigation-result-editor">
@@ -212,7 +214,25 @@ function InvestigationResultEditor({ item, onChange, onFileChange }) {
         <input value={item.result_unit || ""} onChange={(e) => onChange({ result_unit: e.target.value })} placeholder="Unit" />
         <input value={item.reference_range || ""} onChange={(e) => onChange({ reference_range: e.target.value })} placeholder="Lab reference range" />
       </> : <textarea value={item.result_value || ""} onChange={(e) => onChange({ result_value: e.target.value })} placeholder={config.type === "panel" ? "Structured panel findings" : "Result/report detail"} rows={2} />}
-      <label className="upload-result-button compact-upload">📎 Upload<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,text/plain,text/csv" onChange={(e) => onFileChange(e.target.files?.[0] || null)} /></label>
+      <div className="result-picker">
+        <label>Attach result for {item.investigation}
+          <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,text/plain,text/csv"
+            onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              try { validateInvestigationFile(file); }
+              catch (error) { setFileError(error.message); return; }
+              setFileError("");
+              onFileChange(file);
+            }} />
+        </label>
+        {fileError && <p role="alert">{fileError}</p>}
+        {item.result_file && <div role="status">Selected for submission · {item.result_file.name} ({Math.ceil(item.result_file.size / 1024)} KiB)
+          <button type="button" className="secondary-button" onClick={() => {setFileError("");onChange({ result_file:null, result_file_name:"", result_file_type:"", result_file_size:null });}}>Remove file</button>
+        </div>}
+        {!atomicInvestigationUpdatesEnabled && <p role="alert">Online document uploads are disabled in this environment. Keep the originals.</p>}
+      </div>
     </div>
   );
 }
@@ -859,7 +879,7 @@ provisional_diagnosis: "",
         </div>
       )}
 
-      <h2>Offline referral · Save or print a draft, then submit when connected</h2>
+      <h2 className="draft-title">Offline referral · Save or print a draft, then submit when connected</h2>
       {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
         ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading}
         getDraft={async () => ({
@@ -1240,8 +1260,7 @@ provisional_diagnosis: "",
           <div>
             <h4>Investigations</h4>
             <p>
-              Select multiple investigation categories and multiple investigations.
-              Investigations from different categories can be selected in the same referral.
+              Select a category, then a test. Attach its result below the test list. Online submission accepts PDF, JPG, PNG, WebP, TXT or CSV up to 10 MB per test. Encrypted drafts allow 64 KiB total.
             </p>
           </div>
         </div>

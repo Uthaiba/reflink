@@ -312,7 +312,8 @@ function InvestigationResultCards({ investigations, editable = false, onResultCh
             </div>}
             <div className="investigation-file-row">
               <div><span>Original result</span><strong>{item.result_file_name || "No result document attached"}</strong>{item.result_file_size ? <small>{item.result_file_size < 1024 ? `${item.result_file_size} B` : `${Math.round(item.result_file_size / 1024)} KB`}</small> : null}{item.result_file_path && <button type="button" onClick={() => downloadResult(item)}>Download document</button>}</div>
-              {editable && <label className="upload-result-button">📎 {item.result_file_name ? "Replace result" : "Upload result"}<input type="file" disabled={saving !== null || Object.keys(drafts).length > 0} accept="application/pdf,image/jpeg,image/png,image/webp,text/plain,text/csv" onChange={(e) => onFileUpload?.(index, e.target.files?.[0] || null)} /></label>}
+              {editable && <label className="result-picker"> {item.result_file_name ? "Replace result" : "Upload result"}<input type="file" disabled={saving !== null || Object.keys(drafts).length > 0} accept="application/pdf,image/jpeg,image/png,image/webp,text/plain,text/csv" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFileUpload?.(index, file); }} />
+                <small>{Object.keys(drafts).length ? "Save or discard edited results before attaching a document." : "PDF, JPG, PNG, WebP, TXT or CSV · 10 MB maximum"}</small></label>}
             </div>
           </div>
         );

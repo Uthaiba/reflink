@@ -297,7 +297,7 @@
   #root .app-v24 .admin-modern-topbar { background: white !important; border-bottom: 1px solid var(--rl-line) !important; padding: 12px 20px !important; box-shadow: none !important; }
   #root .app-v24 .admin-modern-content, #root .app-v24 .admin-modern-search { min-width: 0 !important; }
   #root .app-v24 .admin-modern-search { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; height: auto !important; max-width: 100% !important; }
-  #root .app-v24 .admin-modern-search input { flex: 1 1 130px; min-width: 0; }
+  #root .app-v24 .admin-modern-search input { flex: 0 1 auto; min-width: 0; }
   #root .app-v24 .admin-modern-search select { flex: 0 1 auto; }
   #root .app-v24 .admin-modern-main .admin-modern-heading h2 { font-size: clamp(1.5rem, 3vw, 2rem) !important; }
   #root .app-v24 .admin-modern-main .admin-modern-heading p { font-size: .9375rem !important; color: var(--rl-muted) !important; line-height: 1.55; }
@@ -319,14 +319,14 @@
     #root .app-v24 .staff-context h2 { font-size: 1.5rem !important; }
     #root .app-v24 .staff-entry .staff-sign-in { border-radius: 0 0 var(--rl-radius) var(--rl-radius) !important; }
     #root .app-v24 .clinical-workspace .dashboard-actions h2 { flex-basis: 100%; }
-    #root .app-v24 .clinical-workspace .dashboard-actions button { flex: 1 1 140px; }
+    #root .app-v24 .clinical-workspace .dashboard-actions button { flex: 0 1 auto; }
     #root .app-v24 :is(.clinical-workspace .stats-grid, .admin-modern-main .admin-kpi-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     #root .app-v24 :is(.clinical-workspace .stats-grid .stat-card, .admin-modern-main .admin-kpi-card) { padding: 12px !important; }
   }
   @media (max-width: 480px) {
     #root .app-v24 :is(.topbar, .dashboard-header) { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
     #root .app-v24 .dashboard-header-actions { width: 100%; justify-content: flex-start; }
-    #root .app-v24 .dashboard-header-actions button { flex: 1 1 130px; }
+    #root .app-v24 .dashboard-header-actions button { flex: 0 1 auto; }
     #root .app-v24 .home-nav { width: 100%; justify-content: space-between; }
     #root .app-v24 .home-page .steps-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
     #root .app-v24 .hero-actions button { width: 100%; }
@@ -352,3 +352,39 @@
   #root .clinical-entry label:not(:has(input[type=checkbox],input[type=radio])) { display:block; line-height:1.5; }
 }
 @media print { .synthetic-notice { display:none; } }
+
+.report-figures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:20px 0}
+.report-figures article {min-width:0;padding:18px;background:white;color:#173449;border:1px solid #c5d3da;border-radius:10px;break-inside:avoid}
+.report-figures svg {width:100%;display:block}
+.figure-row {display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:0.94rem;font-variant-numeric:tabular-nums}
+.figure-row i {display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:3px}
+.figure-track {background:#e2ebef;border-radius:4px;overflow:hidden}
+.figure-track div {height:10px;background:#006856}
+.pathway-pie {width:145px;aspect-ratio:1;border-radius:50%;margin:16px auto}
+@media screen {
+  #root .app-v24 :is(.clinical-workspace,.new-referral-page,.health-reports,.staff-sign-in) :is(input,select,textarea) {color:#132f40;border-color:#788f98}
+  #root .app-v24 :is(input,textarea)::placeholder {opacity:1!important;color:#536773!important}
+  #root .app-v24 :is(.clinical-entry,.health-reports,.dashboard-card,.staff-sign-in) :is(small,.empty-selection-state,.form-hint) {font-size:.875rem!important;color:#3a5260!important;line-height:1.5}
+  #root .app-v24 .clinical-entry :is(.form-section,.selected-summary,.empty-selection-state) {box-shadow:none!important;padding:12px!important;margin-block:12px!important;min-height:0!important}
+  #root .app-v24 .clinical-entry .selection-checkbox {display:flex!important;align-items:center;gap:10px;min-height:44px;padding:9px!important;color:#153749}
+  #root .app-v24 .clinical-entry .selection-checkbox.is-selected {background:#e0f3ef!important;border-color:#00705d!important}
+  #root .app-v24 .draft-title {font-size:1rem!important;margin:16px 0 6px}
+  #root .app-v24 [aria-labelledby="encrypted-draft-heading"] {padding:16px!important;margin:0 0 20px!important;background:#f4f8fa!important;box-shadow:none!important}
+  #root .app-v24 [aria-labelledby="encrypted-draft-heading"] :is(label,input,select) {display:block;width:100%;max-width:100%;margin:8px 0;box-sizing:border-box}
+  #root .app-v24 [aria-labelledby="encrypted-draft-heading"] p {font-size:.92rem!important;line-height:1.5;color:#294854}
+  #root .app-v24 .result-picker {display:block!important;grid-column:1/-1;min-width:0;padding:12px;background:#edf6f5;color:#133940;overflow-wrap:anywhere}
+  #root .app-v24 input[type=file] {position:static!important;opacity:1!important;pointer-events:auto!important;display:block!important;width:100%!important;height:auto!important;min-height:44px;max-width:100%;padding:6px;box-sizing:border-box}
+  #root .app-v24 input[type=file]::file-selector-button {padding:10px 12px;border:0;border-radius:6px;color:white;background:#006554;cursor:pointer}
+  #root .app-v24 .clinical-entry :is(.referral-investigation-edit-row,.referral-investigation-result-editor) {display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))!important;gap:10px;min-width:0}
+  #root .app-v24 .clinical-entry .referral-investigation-result-editor {grid-column:1/-1}
+  #root .app-v24 :is(.dashboard-actions,.dashboard-header-actions) button {flex:0 1 auto!important;height:auto!important;min-height:44px!important;padding:10px 14px!important;white-space:normal}
+  #root .app-v24 :focus-visible {outline:3px solid #1260a3;outline-offset:3px}
+  @media(max-width:700px) {
+    #root .app-v24 :is(.dashboard-actions,.dashboard-header-actions) {display:flex!important;flex-direction:row!important;align-items:stretch!important;flex-wrap:wrap!important;gap:8px!important}
+    #root .app-v24 .dashboard-actions button {flex:1 1 42%!important;width:auto!important;min-width:120px!important}
+    #root .app-v24 .clinical-entry :is(.checkbox-grid,.checkbox-list,.referral-investigation-result-editor) {grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+    #root .app-v24 :is(.clinical-entry,.health-reports,.dashboard-card) :is(input,textarea,select) {font-size:16px!important}
+    #root .app-v24 .investigation-file-row {display:grid;grid-template-columns:minmax(0,1fr)}
+    #root .app-v24 .dashboard-card {padding:14px!important;min-width:0;overflow-wrap:anywhere}
+  }
+}
