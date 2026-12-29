@@ -215,7 +215,7 @@ function InvestigationResultEditor({ item, onChange, onFileChange }) {
         <input value={item.reference_range || ""} onChange={(e) => onChange({ reference_range: e.target.value })} placeholder="Lab reference range" />
       </> : <textarea value={item.result_value || ""} onChange={(e) => onChange({ result_value: e.target.value })} placeholder={config.type === "panel" ? "Structured panel findings" : "Result/report detail"} rows={2} />}
       <div className="result-picker">
-        <label>Attach result for {item.investigation}
+        {!item.result_file && <label>Attach result for {item.investigation}
           <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,text/plain,text/csv"
             onChange={event => {
               const file = event.target.files?.[0];
@@ -226,9 +226,9 @@ function InvestigationResultEditor({ item, onChange, onFileChange }) {
               setFileError("");
               onFileChange(file);
             }} />
-        </label>
+        </label>}
         {fileError && <p role="alert">{fileError}</p>}
-        {item.result_file && <div role="status">Selected for submission · {item.result_file.name} ({Math.ceil(item.result_file.size / 1024)} KiB)
+        {item.result_file && <div role="status">Ready to upload with referral · {item.result_file.name} ({Math.ceil(item.result_file.size / 1024)} KiB)
           <button type="button" className="secondary-button" onClick={() => {setFileError("");onChange({ result_file:null, result_file_name:"", result_file_type:"", result_file_size:null });}}>Remove file</button>
         </div>}
         {!atomicInvestigationUpdatesEnabled && <p role="alert">Online document uploads are disabled in this environment. Keep the originals.</p>}

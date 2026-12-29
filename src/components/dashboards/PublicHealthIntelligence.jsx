@@ -107,8 +107,8 @@ export default function PublicHealthIntelligence() {
             <tbody>{dataset.rows.map((row, index) => <tr key={index}>{dataset.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}</tbody>
           </table></div>}
       </section>)}
-      <section className="aggregate-draft" aria-labelledby="monthly-draft-title">
-        <h3 id="monthly-draft-title">Monthly findings</h3>
+      <details className="aggregate-draft">
+        <summary>Monthly findings and downloadable review draft</summary>
 <p>
   {report.period.start} to {report.period.end}
   {" · Participating facilities · Draft for review"}
@@ -167,7 +167,7 @@ export default function PublicHealthIntelligence() {
 <button type="button" className="secondary-button" onClick={downloadDraft}>
   Download draft for review
 </button>
-      </section>
+      </details>
       <section><h3>Indicator methodology</h3>
         <p>Coverage depends on participation, recording completeness and referral selection. These reports describe recorded referrals. Missing and suppressed counts are distinct from zero. Review disclosure risk before sharing externally.</p>
         <p>Counts use the server's month boundaries in Africa/Lagos and exclude synthetic referrals. Facility reporting coverage describes system participation, not service availability or catchment population. Positive counts below five, complementary cells and unverified suppression metadata are withheld. Multiple reports can introduce disclosure risks; do not combine outputs to recover suppressed values.</p>

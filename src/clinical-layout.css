@@ -388,3 +388,19 @@
     #root .app-v24 .dashboard-card {padding:14px!important;min-width:0;overflow-wrap:anywhere}
   }
 }
+
+@media screen {
+  #root .app-v24 .result-picker [role=status] { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:#064d44; font-weight:600 }
+  #root .app-v24 .referral-investigation-result-editor:has(textarea) { grid-template-columns:minmax(150px,1fr) minmax(0,3fr)!important;align-items:start }
+  #root .health-reports .report-figures { align-items:start }
+  #root .health-reports .report-figures p, #root .health-reports > p { color:#344e60!important;font-size:.95rem!important;line-height:1.55; max-width:80ch }
+  #root .health-reports summary {cursor:pointer; font-weight:600; color:#00584e; padding:10px 0}
+  #root .health-reports .compact-figures {grid-template-columns:1fr 1fr}
+  #root .health-reports .compact-figures article:last-child {grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:22px}
+  .compact-figures article:last-child svg {max-height:230px}
+  .compact-figures article:last-child :is(h3,p,svg) {grid-column:1/-1}
+  @media(max-width:700px) {
+    #root .health-reports .compact-figures, #root .health-reports .compact-figures article:last-child,
+    #root .app-v24 .clinical-entry .referral-investigation-result-editor:has(textarea) {grid-template-columns:minmax(0,1fr)!important}
+  }
+}
