@@ -107,7 +107,7 @@ export default function PublicHealthIntelligence() {
             <tbody>{dataset.rows.map((row, index) => <tr key={index}>{dataset.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}</tbody>
           </table></div>}
       </section>)}
-      <details className="aggregate-draft">
+      <details open className="aggregate-draft">
         <summary>Monthly findings and downloadable review draft</summary>
 <p>
   {report.period.start} to {report.period.end}
