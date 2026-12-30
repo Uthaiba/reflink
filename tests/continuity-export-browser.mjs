@@ -9,6 +9,7 @@ const fixture = [
 ];
 const harness = `<div id="root"></div><script type="module">
     import React from 'react';
+    import '/src/clinical-layout.css';
     import {createRoot} from 'react-dom/client';
     import Report from '/src/components/dashboards/PublicHealthIntelligence.jsx';
     createRoot(document.querySelector('#root')).render(React.createElement(Report));
@@ -23,7 +24,18 @@ const server = await createServer({envFile:false, server:{host:'127.0.0.1',port:
     if(id.endsWith('/src/lib/supabase.js')) return `export const supabase={
       auth:{getUser:async()=>({data:{user:{id:'fixture'}}})},
       from:()=>({select:()=>({eq:()=>({single:async()=>({data:{role:'administrator'}})})})}),
-      rpc:async(name)=>globalThis.failContinuity && name==='get_admin_continuity_milestones'
+      rpc:async(name,args)=>globalThis.figures && name==='get_admin_referral_volume'
+        ? {data:[{referral_count:args.p_start_date.endsWith('-11-01')?globalThis.figures:20,
+          small_cell_suppressed:args.p_start_date.endsWith('-09-01'),
+          acknowledged_count:15,acknowledged_count_suppressed:false,
+          arrival_confirmed_count:12,arrival_count_suppressed:false,
+          assessment_completed_count:10,assessment_count_suppressed:false,
+          referral_completed_count:5,completion_count_suppressed:false,
+          chronology_anomaly_count:0,chronology_anomaly_suppressed:false}]}
+        : globalThis.figures && name==='get_admin_referral_pathway_summary'
+        ? {data:[15,5,3].map((count,i)=>({sending_facility_type:'PHC',receiving_facility_type:'Test '+i,
+          referral_count:count,small_cell_suppressed:i===2}))}
+        : globalThis.failContinuity && name==='get_admin_continuity_milestones'
         ? {error:{message:'Synthetic connection interruption'}}
         : ({data:name==='get_admin_continuity_milestones'?(globalThis.continuityRows ?? ${JSON.stringify(fixture)}):[]})
     }`;
@@ -127,4 +139,25 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Report causes horizontal page overflow at 375 pixels');
   console.log('Continuity chart, table, CSV and both monthly draft views passed.');
+  await page.clock.install();
+  await page.reload();
+  await page.evaluate(()=>{globalThis.figures=20;});
+  await month.fill('2026-11');
+  await page.getByRole('button',{name:'Generate report'}).click();
+  const figures=page.locator('.report-figures');
+  await figures.locator('circle').first().waitFor();
+  assert.equal(await figures.locator('circle').count(),5);
+  assert.equal(await figures.locator('line').count(),3);
+  assert.equal(await figures.locator('.figure-track').count(),5);
+  assert.ok(await figures.locator('.pathway-pie').evaluate(el=>getComputedStyle(el).backgroundImage.includes('conic-gradient') && el.offsetHeight>0));
+  const shares=await figures.locator('article').nth(1).innerText();
+  assert.ok(shares.includes('75.0%') && shares.includes('25.0%') && !shares.includes('Test 2'));
+  for(const width of [375,1280]){
+    await page.setViewportSize({width,height:812});
+    assert.ok(await figures.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await page.evaluate(()=>{globalThis.figures=25;});
+  await page.clock.fastForward(61000);
+  await figures.locator('article').first().getByText('25',{exact:true}).waitFor({timeout:5000});
+  console.log('Populated charts, protected gaps, responsive widths and live refresh passed.');
 } finally {await browser?.close(); await server.close();}
