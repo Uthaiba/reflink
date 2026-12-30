@@ -202,19 +202,16 @@ try {
         );
     });
 
-    if (await signOut.isVisible()) {
-      return;
+    // Session restoration may replace the landing page or form at any action.
+    if (await signOut.isVisible()) return;
+    try {
+      if (!(await email.isVisible())) await landing.click({timeout:5000});
+      await email.fill(user.email,{timeout:5000});
+      await password.fill(crypto.randomUUID(),{timeout:5000});
+      await tab.locator('form.staff-sign-in button[type="submit"]').click({timeout:5000});
+    } catch (error) {
+      if (error.name !== "TimeoutError" || !(await signOut.isVisible())) throw error;
     }
-
-    if (!(await email.isVisible())) {
-      await landing.click();
-    }
-
-    await email.waitFor({state:"visible"});
-    await email.fill(user.email);
-    await password.fill(crypto.randomUUID());
-
-    await tab.locator('form.staff-sign-in button[type="submit"]').click();
 
     await signOut.waitFor({state:"visible"});
   }
