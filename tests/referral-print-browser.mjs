@@ -141,6 +141,7 @@ try {
     await first.goto('http://127.0.0.1:4181/__synthetic-print?draft');
     await first.locator('[name="patient_identifier"]').fill('SYNTHETIC-RESTART');
     await profile.setOffline(true);
+    await first.locator("summary").filter({hasText:"Offline referral"}).click();
     await first.locator('#draft-passphrase').fill(secret);
     await first.getByRole('button', {name:'Save encrypted draft'}).click();
     await first.getByText(/Encrypted draft saved on this device/).waitFor();
@@ -160,6 +161,7 @@ try {
     profile = await openProfile();
     const second = await profile.newPage();
     await second.goto('http://127.0.0.1:4181/__synthetic-print?draft');
+    await second.locator("summary").filter({hasText:"Offline referral"}).click();
     await second.locator('#draft-passphrase').fill(secret);
     second.once('dialog', dialog => dialog.accept());
     await second.getByRole('button', {name:'Restore draft'}).click();
