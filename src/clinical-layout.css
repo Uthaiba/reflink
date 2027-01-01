@@ -404,3 +404,34 @@
     #root .app-v24 .clinical-entry .referral-investigation-result-editor:has(textarea) {grid-template-columns:minmax(0,1fr)!important}
   }
 }
+
+@media screen {
+  #root .app-v24 .referral-form-card .referral-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 8px 18px;
+    align-items: start;
+  }
+  #root .app-v24 .referral-pair > div,
+  #root .app-v24 .referral-extra { min-width: 0; }
+  #root .app-v24 .referral-extra {
+    border-top: 1px solid var(--rl-line);
+    margin-block: 10px;
+    overflow-wrap: anywhere;
+  }
+  #root .app-v24 .referral-extra > summary {
+    cursor: pointer;
+    color: #005747;
+    padding: 12px 4px;
+    font-weight: 650;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  #root .app-v24 .referral-extra > summary:hover { text-decoration: underline; }
+  #root .app-v24 .referral-form-card .clinical-entry textarea { min-height: 5rem; }
+  #root .app-v24 .referral-form-card .form-help-text {
+    color: #39545f;
+    font-size: .9rem;
+    line-height: 1.5;
+  }
+}

@@ -823,6 +823,7 @@ provisional_diagnosis: "",
 
       clientSubmissionId.current = crypto.randomUUID();
       setFromDeviceDraft(false);
+      for (const group of entry.current?.querySelectorAll("details.referral-extra") ?? []) group.open = false;
       setDiagnosisEntries([]);
       setDiagnosisDraft({
         status: "",
@@ -880,7 +881,7 @@ provisional_diagnosis: "",
           </h2>
 
           <p>
-            Create a secure referral to a receiving facility.
+            Fields marked * are required.
           </p>
 
         </div>
@@ -906,7 +907,7 @@ provisional_diagnosis: "",
       </div>
 
       {message && (
-        <div className="success-message referral-save-success">
+        <div className="success-message referral-save-success" role="status">
           <div>
             <strong>{message}</strong>
             {savedReferralInfo && (
@@ -931,13 +932,14 @@ provisional_diagnosis: "",
       )}
 
       {error && (
-        <div className="login-error">
+        <div className="login-error" role="alert">
           {error}
         </div>
       )}
 
-      <h2 className="draft-title">Offline referral</h2>
-      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
+      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <details className="referral-extra">
+        <summary>Offline referral · Save, restore or queue</summary>
+        <EncryptedDraftPanel
         ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading || sealing || !!ticket}
         prepareQueue={prepareQueue} finishQueue={finishQueue}
         getDraft={async () => ({
@@ -948,14 +950,17 @@ provisional_diagnosis: "",
         restoreDraft={async (data) => {
           const restored = await restoreDraftWithFiles(data, form);
           setForm(restored.form);
+          setDiagnosisDraft({status:"",category:"",diagnosis:""});
           setDiagnosisEntries(restored.diagnosisEntries);
+          for (const group of entry.current?.querySelectorAll("details.referral-extra") ?? []) group.open = true;
           setSelectedInvestigationCategories(restored.categories);
           setSelectedInvestigations(restored.investigations);
           clientSubmissionId.current = restored.clientSubmissionId;
           setFromDeviceDraft(true);
           setError(""); setMessage(""); setSavedReferralInfo(null); setPrintDraft(null);
         }}
-      />}
+      />
+      </details>}
 
       {ticket && <section className="dashboard-card">
         <p role="status">{loading ? "Sending referral. Awaiting confirmation…" : "Queued on this device. Delivery is unconfirmed. Keep this form open. For urgent care, follow your facility’s offline procedure."}</p>
@@ -970,19 +975,17 @@ provisional_diagnosis: "",
           {t("patientInformation")}
         </h3>
 
-        <label>
-          Patient Identifier *
-        </label>
+        <label htmlFor="entry-patient_identifier">Patient Identifier *</label>
 
         <input
-          name="patient_identifier"
+          id="entry-patient_identifier" name="patient_identifier"
           value={form.patient_identifier}
           onChange={handleChange}
           placeholder="e.g. PT-001"
           required
         />
 
-        <div className="form-grid">
+        <div className="referral-pair">
 
           <div>
 
@@ -1011,14 +1014,52 @@ provisional_diagnosis: "",
               </select>
             </div>
             <div className="form-help-text">
-              Use months for infants and young children; use years for older children and adults.
-              REFLINK stores the normalized value in months for consistent analytics.
+              Use months for infants and young children.
             </div>
             <div className="form-help-text age-normalized-preview">
               {form.patient_age_months !== ""
                 ? `Recorded as: ${formatPatientAge(normalizePatientAgeToMonths(form.patient_age_months, form.patient_age_unit))}`
                 : "Recorded age will appear here."}
             </div>
+
+          </div>
+
+          <div>
+
+            <label htmlFor="new-referral-patient_sex">Sex *</label>
+
+            <select
+              id="new-referral-patient_sex"
+                required
+                name="patient_sex"
+              value={form.patient_sex}
+              onChange={handleChange}
+            >
+
+              <option value="">
+                Select sex
+              </option>
+
+              <option value="male">
+                Male
+              </option>
+
+              <option value="female">
+                Female
+              </option>
+
+              <option value="other">
+                Other
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <details className="referral-extra">
+          <summary>Patient and caregiver contacts{[form.patient_phone, form.patient_address, form.relative_name, form.relative_relationship, form.relative_phone].some(Boolean) && " · Added"}</summary>
             <div className="form-group">
   <label htmlFor="patient_phone">
     Patient Phone Number
@@ -1104,83 +1145,128 @@ provisional_diagnosis: "",
   </div>
 </div>
 
-          </div>
+        </details>
 
+        <h3>{t("referralInformation")}</h3>
+        <div className="referral-pair">
           <div>
-
-            <label htmlFor="new-referral-patient_sex">Sex *</label>
+            <label htmlFor="entry-urgency">Urgency *</label>
 
             <select
-              id="new-referral-patient_sex"
-                required
-                name="patient_sex"
-              value={form.patient_sex}
+              id="entry-urgency" name="urgency"
+              value={form.urgency}
               onChange={handleChange}
+              required
             >
 
-              <option value="">
-                Select sex
+              <option value="routine">
+                Routine
               </option>
 
-              <option value="male">
-                Male
+              <option value="urgent">
+                Urgent
               </option>
 
-              <option value="female">
-                Female
-              </option>
-
-              <option value="other">
-                Other
+              <option value="emergency">
+                Emergency
               </option>
 
             </select>
-
           </div>
+          <div>
+            <label htmlFor="entry-receiving_facility_id">Receiving Facility *</label>
 
+            <select
+              id="entry-receiving_facility_id" name="receiving_facility_id"
+              value={form.receiving_facility_id}
+              onChange={handleChange}
+              required
+            >
+
+              <option value="">
+                Select receiving facility
+              </option>
+
+              {facilityDirectory(facilities).map(facility => (
+                <option key={facility.id || [facility.state,facility.lga,facility.ward,facility.name].join("|")}
+                  value={facility.id || ""} disabled={!facility.id}>
+                  {[facility.state, facility.lga, facility.ward, facility.name, facility.facility_type].filter(Boolean).join(" · ")}
+                  {!facility.id && " — unavailable for referral"}
+                </option>
+              ))}
+
+            </select>
+          </div>
         </div>
 
         <h3>
           {t("clinicalInformation")}
         </h3>
 
-        <label htmlFor="new-referral-chief_complaint">Chief Complaint *</label>
+        <div className="referral-pair">
+          <div>
+            <label htmlFor="new-referral-chief_complaint">Chief Complaint *</label>
+
+            <textarea
+              id="new-referral-chief_complaint"
+                    required
+                    name="chief_complaint"
+              value={form.chief_complaint}
+              onChange={handleChange}
+              placeholder="Main presenting complaint"
+            />
+          </div>
+          <div>
+            <label htmlFor="entry-referral_reason">Reason for Referral</label>
+
+            <textarea
+              id="entry-referral_reason" name="referral_reason"
+              value={form.referral_reason}
+              onChange={handleChange}
+              placeholder="Why is the patient being referred?"
+            />
+          </div>
+        </div>
+        <div className="referral-pair">
+          <div>
+            <label htmlFor="new-referral-physical_findings">Physical Findings {form.urgency === "emergency" && "*"}</label>
+
+            <textarea
+              id="new-referral-physical_findings"
+                    required={form.urgency === "emergency"}
+                    name="physical_findings"
+              value={form.physical_findings}
+              onChange={handleChange}
+              placeholder="Relevant examination findings"
+            />
+          </div>
+          <div>
+            <label htmlFor="entry-treatment_given">Treatment Given</label>
+
+            <textarea
+              id="entry-treatment_given" name="treatment_given"
+              value={form.treatment_given}
+              onChange={handleChange}
+              placeholder="Treatment already provided"
+            />
+          </div>
+        </div>
+        <label htmlFor="entry-clinical_summary">Clinical Summary</label>
 
         <textarea
-          id="new-referral-chief_complaint"
-                required
-                name="chief_complaint"
-          value={form.chief_complaint}
-          onChange={handleChange}
-          placeholder="Main presenting complaint"
-        />
-
-        <label>
-          Clinical Summary
-        </label>
-
-        <textarea
-          name="clinical_summary"
+          id="entry-clinical_summary" name="clinical_summary"
           value={form.clinical_summary}
           onChange={handleChange}
           placeholder="Brief clinical history and relevant information"
         />
 
-        <label htmlFor="new-referral-physical_findings">Physical Findings {form.urgency === "emergency" && "*"}</label>
 
-        <textarea
-          id="new-referral-physical_findings"
-                required={form.urgency === "emergency"}
-                name="physical_findings"
-          value={form.physical_findings}
-          onChange={handleChange}
-          placeholder="Relevant examination findings"
-        />
-
+        <details className="referral-extra">
+          <summary>Diagnoses{diagnosisEntries.length > 0 && " · " + diagnosisEntries.length + " added"}{Object.values(diagnosisDraft).some(Boolean) && " · Unfinished entry"}</summary>
       <div className="form-section clinical-selection-section">
         <div className="section-heading-inline">
           <div>
-            <h4>Diagnosis</h4>
+
             <p>
               Add as many suspected, provisional or confirmed diagnoses as clinically appropriate.
               Each diagnosis keeps its own status and category.
@@ -1320,10 +1406,14 @@ provisional_diagnosis: "",
         )}
       </div>
 
+
+        </details>
+        <details className="referral-extra">
+          <summary>Investigations and result attachments{selectedInvestigations.length > 0 && " · " + selectedInvestigations.length + " selected"}{selectedInvestigations.some(item => item.result_file) && " · Files added"}</summary>
       <div className="form-section clinical-selection-section">
         <div className="section-heading-inline">
           <div>
-            <h4>Investigations</h4>
+
             <p>
               Select a category, then a test. Attach its result below the test list. Online submission accepts PDF, JPG, PNG, WebP, TXT or CSV up to 10 MB per test. Encrypted drafts allow 64 KiB total.
             </p>
@@ -1438,82 +1528,8 @@ provisional_diagnosis: "",
         )}
       </div>
 
-        <label>
-          Treatment Given
-        </label>
 
-        <textarea
-          name="treatment_given"
-          value={form.treatment_given}
-          onChange={handleChange}
-          placeholder="Treatment already provided"
-        />
-
-        <h3>
-          {t("referralInformation")}
-        </h3>
-
-        <label>
-          Reason for Referral
-        </label>
-
-        <textarea
-          name="referral_reason"
-          value={form.referral_reason}
-          onChange={handleChange}
-          placeholder="Why is the patient being referred?"
-        />
-
-        <label>
-          Urgency *
-        </label>
-
-        <select
-          name="urgency"
-          value={form.urgency}
-          onChange={handleChange}
-          required
-        >
-
-          <option value="routine">
-            Routine
-          </option>
-
-          <option value="urgent">
-            Urgent
-          </option>
-
-          <option value="emergency">
-            Emergency
-          </option>
-
-        </select>
-
-        <label>
-          Receiving Facility *
-        </label>
-
-        <select
-          name="receiving_facility_id"
-          value={form.receiving_facility_id}
-          onChange={handleChange}
-          required
-        >
-
-          <option value="">
-            Select receiving facility
-          </option>
-
-          {facilityDirectory(facilities).map(facility => (
-            <option key={facility.id || [facility.state,facility.lga,facility.ward,facility.name].join("|")}
-              value={facility.id || ""} disabled={!facility.id}>
-              {[facility.state, facility.lga, facility.ward, facility.name, facility.facility_type].filter(Boolean).join(" · ")}
-              {!facility.id && " — unavailable for referral"}
-            </option>
-          ))}
-
-        </select>
-
+        </details>
         <button
           type="submit"
           className="primary-button full-width"
