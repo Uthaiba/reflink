@@ -111,13 +111,16 @@ try {
 
   // Simulate a committed handoff followed by a failed read and a lost PHC response.
   let handoff;
+  let sendAttempts = 0;
   let feedbackReads = 0;
   await page.route("**/rest/v1/rpc/submit_counter_referral", route => {
+    if (++sendAttempts === 1) return route.fulfill({status:400,json:{message:"Synthetic send interruption"}});
     assert.equal(handoff, undefined);
     handoff = route.request().postDataJSON();
     return route.fulfill({json:[{referral_status:"completed",completed_at:"2025-01-01T12:00:00Z"}]});
   });
   await page.route("**/rest/v1/counter_referrals?**", route => {
+    if (!handoff) return route.fulfill({json:[]});
     if (++feedbackReads === 1) return route.fulfill({status:400,json:{message:"Synthetic interruption"}});
     return route.fulfill({json:[{final_diagnosis:handoff.p_final_diagnosis,outcome:handoff.p_outcome,
       treatment_provided:handoff.p_treatment_provided,follow_up_instructions:handoff.p_follow_up_instructions,
@@ -130,7 +133,12 @@ try {
   await hospital.getByLabel("Treatment provided").fill("Synthetic care");
   await hospital.getByLabel("Follow-up instructions").fill("Synthetic follow-up plan");
   await hospital.getByRole("button",{name:/send final feedback/i}).click();
+  await hospital.getByRole("button",{name:"Check for saved feedback"}).click();
+  await hospital.getByText(/No saved feedback found/).waitFor();
+  assert.equal(await hospital.locator('[name="plan"]').inputValue(),"Synthetic follow-up plan");
+  await hospital.getByRole("button",{name:/send final feedback/i}).click();
   await hospital.getByText("Final hospital feedback sent.").waitFor();
+  assert.equal(sendAttempts,2);
   await hospital.getByRole("button",{name:"Check feedback again"}).click();
   await hospital.getByText("Synthetic follow-up plan",{exact:true}).waitFor();
   await hospital.getByText("Synthetic destination",{exact:true}).waitFor();

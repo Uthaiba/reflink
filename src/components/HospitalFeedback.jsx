@@ -4,6 +4,12 @@ import "./continuity-panel.css";
 import {useEffect, useRef, useState} from "react";
 import {supabase} from "../lib/supabase.js";
 
+function readFeedback(id) {
+  return supabase.from("counter_referrals")
+          .select("final_diagnosis,outcome,treatment_provided,follow_up_instructions,referred_further_to,created_at")
+          .eq("referral_id",id).maybeSingle();
+}
+
 export default function HospitalFeedback({referral, onComplete}) {
   const [record,setRecord]=useState(null);
   const [ready,setReady]=useState(false);
@@ -23,9 +29,7 @@ export default function HospitalFeedback({referral, onComplete}) {
     setFailed(false);
     async function read() {
       try {
-        const {data,error} = await supabase.from("counter_referrals")
-          .select("final_diagnosis,outcome,treatment_provided,follow_up_instructions,referred_further_to,created_at")
-          .eq("referral_id",referral.id).maybeSingle();
+        const {data,error} = await readFeedback(referral.id);
         if (!active) return;
         if (error) throw error;
         setRecord(data);
@@ -37,6 +41,29 @@ export default function HospitalFeedback({referral, onComplete}) {
     read();
     return () => { active=false; };
   }, [referral.id,referral.status,reload,sent]);
+  async function reconcile() {
+    if (lock.current) return;
+    lock.current=true;
+    setBusy(true);
+    try {
+      const {data,error} = await readFeedback(referral.id);
+      if (error) throw error;
+      if (data) {
+        dirty.current=false;
+        setRecord(data);
+        setMessage("Saved hospital feedback found. Check the details below and reopen the referral for its latest status.");
+      } else {
+        setMessage("No saved feedback found. Review the entries before retrying.");
+      }
+      setUncertain(false);
+    } catch {
+      setMessage("Still unable to verify feedback. Keep this form open and check again when connected.");
+    } finally {
+      lock.current=false;
+      setBusy(false);
+    }
+  }
+
   async function submit(event){
     event.preventDefault();
     if(lock.current || sent || uncertain) return;
@@ -61,11 +88,12 @@ export default function HospitalFeedback({referral, onComplete}) {
       setSent(true);
       setMessage(data[0].already_recorded ? "Feedback was already recorded. Check the saved details." : "Final hospital feedback sent.");
       onComplete(data[0].completed_at);
-    } catch {setUncertain(true);setMessage("Submission could not be confirmed. Reopen the referral to check the saved feedback before retrying.");}
+    } catch {setUncertain(true);setMessage("Submission could not be confirmed. Check for saved feedback before retrying.");}
     finally {lock.current=false;setBusy(false);}
   }
   return <section className="continuity-panel" aria-label="Final hospital feedback"><h3>Final hospital feedback</h3>
     <p role="status">{message}</p>
+    {uncertain && <button type="button" className="secondary-button" disabled={busy} onClick={reconcile}>Check for saved feedback</button>}
     {failed && <p role="alert">Final feedback could not be loaded.</p>}
     {!ready && !failed && <p>Checking hospital feedback…</p>}
     {record ? <dl>{Object.entries({
