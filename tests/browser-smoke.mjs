@@ -109,6 +109,57 @@ try {
   }
   console.log("browser_continuity_form_responsive_layout: passed");
 
+  // Simulate a committed handoff followed by a failed read and a lost PHC response.
+  let handoff;
+  let feedbackReads = 0;
+  await page.route("**/rest/v1/rpc/submit_counter_referral", route => {
+    assert.equal(handoff, undefined);
+    handoff = route.request().postDataJSON();
+    return route.fulfill({json:[{referral_status:"completed",completed_at:"2025-01-01T12:00:00Z"}]});
+  });
+  await page.route("**/rest/v1/counter_referrals?**", route => {
+    if (++feedbackReads === 1) return route.fulfill({status:400,json:{message:"Synthetic interruption"}});
+    return route.fulfill({json:[{final_diagnosis:handoff.p_final_diagnosis,outcome:handoff.p_outcome,
+      treatment_provided:handoff.p_treatment_provided,follow_up_instructions:handoff.p_follow_up_instructions,
+      referred_further_to:handoff.p_referred_further_to,created_at:"2025-01-01T12:00:00Z"}]});
+  });
+  const hospital = page.getByRole("region",{name:"Final hospital feedback"});
+  await hospital.getByLabel("Final diagnosis").fill("Synthetic diagnosis");
+  await hospital.locator("select").selectOption("referred_further");
+  await hospital.getByLabel("Referred to").fill("Synthetic destination");
+  await hospital.getByLabel("Treatment provided").fill("Synthetic care");
+  await hospital.getByLabel("Follow-up instructions").fill("Synthetic follow-up plan");
+  await hospital.getByRole("button",{name:/send final feedback/i}).click();
+  await hospital.getByText("Final hospital feedback sent.").waitFor();
+  await hospital.getByRole("button",{name:"Check feedback again"}).click();
+  await hospital.getByText("Synthetic follow-up plan",{exact:true}).waitFor();
+  await hospital.getByText("Synthetic destination",{exact:true}).waitFor();
+  assert.equal(await hospital.locator("form").count(),0);
+
+  const contact = page.getByRole("region",{name:"PHC follow-up"});
+  const operations = [];
+  await page.route("**/rest/v1/rpc/phc_follow_up_history", route => {
+    const fields = route.request().postDataJSON();
+    operations.push(fields.p_operation);
+    if (operations.length === 1) return route.fulfill({status:400,json:{message:"Synthetic interruption"}});
+    return route.fulfill({json:[{kind:fields.p_kind,encounter_at:fields.p_encounter,outcome:fields.p_outcome,next_action:fields.p_next}]});
+  });
+  await contact.locator("select").selectOption("attempted");
+  await contact.locator("input").fill("2025-01-02T12:00");
+  await contact.locator('[name="outcome"]').fill("Synthetic attempt");
+  await contact.locator('[name="next"]').fill("Synthetic next step");
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.getByText(/Save could not be confirmed/).waitFor();
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.locator(".contact-action").getByText("Latest next action").waitFor();
+  assert.equal(operations.length,2);
+  assert.ok(operations[0] && operations[0] === operations[1]);
+  assert.match(await contact.innerText(), /No completed encounter recorded/);
+  await page.unroute("**/rest/v1/rpc/phc_follow_up_history");
+  await page.unroute("**/rest/v1/counter_referrals?**");
+  await page.unroute("**/rest/v1/rpc/submit_counter_referral");
+  console.log("browser_continuity_handoff_read_recovery_and_contact_retry: passed");
+
   const user = { id: "00000000-0000-4000-8000-000000000001", email: "phc@example.invalid" };
   const profile = { id: user.id, role: "phc_staff", full_name: "Synthetic tester", facility_id: "test-facility", must_change_password: false };
   const marker = "SYNTHETIC-SIGNOUT-CASE";
