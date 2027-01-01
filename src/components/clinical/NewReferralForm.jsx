@@ -4,6 +4,7 @@ import { useLanguage } from "../../lib/i18n.jsx";
 import { facilityDirectory } from "../../lib/facilityDirectory.js";
 import { supabase } from "../../lib/supabase.js";
 import { registerClinicalDraft } from "../../lib/clinicalDraftNavigation.js";
+import { monitorQueuedReferral, checkQueuedAccount } from "../../lib/reconnectQueue.js";
 import EncryptedDraftPanel from "../EncryptedDraftPanel.jsx";
 import { restoreDraftWithFiles, serializeDraftInvestigations, snapshotSubmittedDraft, clearConfirmedDraft } from "../../lib/encryptedDrafts.js";
 import { createReferralOnce } from "../../lib/referralSubmission.js";
@@ -240,6 +241,9 @@ function InvestigationResultEditor({ item, onChange, onFileChange }) {
 export default function NewReferralForm({ onBack, ownerId, referringFacilityId }) {
   const { t } = useLanguage();
   const clientSubmissionId = useRef(crypto.randomUUID());
+  const entry = useRef(null);
+  const [ticket, setTicket] = useState(null);
+  const [sealing, setSealing] = useState(false);
   const submissionInFlight = useRef(false);
   const [fromDeviceDraft, setFromDeviceDraft] = useState(false);
 
@@ -516,9 +520,35 @@ provisional_diagnosis: "",
     return `RF-${year}-${randomPart}`;
   };
 
-  const handleSubmit = async (e) => {
+  const prepareQueue = () => {
+    if (!ownerId || !referringFacilityId || submissionInFlight.current || ticket) return false;
+    if (!entry.current.reportValidity()) return false;
+    if (Object.values(diagnosisDraft).some(Boolean)) {
+      setError("Add or clear the unfinished diagnosis before queuing.");
+      return false;
+    }
+    if (!window.confirm("Send this referral automatically when online? If already connected, sending starts now.")) return false;
+    submissionInFlight.current = true;
+    setError("");
+    setMessage("");
+    setSavedReferralInfo(null);
+    setSealing(true);
+    return true;
+  };
 
-    e.preventDefault();
+  const finishQueue = (saved) => {
+    submissionInFlight.current = false;
+    setSealing(false);
+    if (saved) {
+      setFromDeviceDraft(true);
+      setTicket({...saved, owner:ownerId, facility:referringFacilityId, id:clientSubmissionId.current});
+    }
+  };
+
+  const handleSubmit = async (e, current) => {
+
+    e?.preventDefault();
+    if (ticket && !current) return;
     if (submissionInFlight.current) return;
     submissionInFlight.current = true;
 
@@ -528,8 +558,10 @@ provisional_diagnosis: "",
     setMessage("");
     setLoading(true);
 
+    let retry = false;
     try {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        if (ticket) { retry = true; return "retry"; }
         throw new Error("Device is offline. Keep this form open or use Print Draft for the paper handoff. Submit when connected.");
       }
 
@@ -541,6 +573,10 @@ provisional_diagnosis: "",
         error: userError,
       } = await supabase.auth.getUser();
 
+      if (ticket && userError?.name === "AuthRetryableFetchError") {
+        retry = true;
+        return "retry";
+      }
       if (userError && userError.status !== 401 && userError.status !== 403 && userError.name !== "AuthSessionMissingError") {
         throw new Error(
           "REFLINK could not verify your sign-in. Keep this form open, check your connection and try again. No referral was submitted."
@@ -579,6 +615,12 @@ provisional_diagnosis: "",
         );
       }
 
+      if (ticket) {
+        checkQueuedAccount(ticket, user, profile);
+        if (!current() || ticket.id !== clientSubmissionId.current) {
+          throw new Error("Sending stopped. Review the saved draft before retrying.");
+        }
+      }
       const referralNumber =
         generateReferralNumber();
 
@@ -700,7 +742,7 @@ provisional_diagnosis: "",
         if (ownerId === user.id) draftSnapshot = snapshotSubmittedDraft(localStorage, ownerId, clientSubmissionId.current);
       } catch { /* Storage failure must not prevent referral submission. */ }
       const insertedReferral = await createReferralOnce(
-        supabase, referralPayload, clientSubmissionId.current, fromDeviceDraft
+        supabase, referralPayload, clientSubmissionId.current, fromDeviceDraft, current
       );
 
       // Referral is already persisted at this point. A failed optional
@@ -803,9 +845,24 @@ provisional_diagnosis: "",
 
       submissionInFlight.current = false;
       setLoading(false);
+      if (ticket && !retry) setTicket(null);
 
     }
   };
+
+  useEffect(() => {
+    if (!ticket) return;
+    const pause = () => {
+      setTicket(null);
+      setError("Automatic sending stopped. The draft changed, expired or became unavailable. Check the referral list before retrying.");
+    };
+    if (ticket.owner !== ownerId || ticket.facility !== referringFacilityId) {
+      pause();
+      return;
+    }
+    // Capture the reviewed form once. Loading updates must never restart the sender.
+    return monitorQueuedReferral(window, ticket, current => handleSubmit(null, current), pause);
+  }, [ticket, ownerId, referringFacilityId]);
 
   return (
     <div className="dashboard-card referral-form-card">
@@ -879,9 +936,10 @@ provisional_diagnosis: "",
         </div>
       )}
 
-      <h2 className="draft-title">Offline referral · Save or print a draft, then submit when connected</h2>
+      <h2 className="draft-title">Offline referral</h2>
       {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
-        ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading}
+        ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading || sealing || !!ticket}
+        prepareQueue={prepareQueue} finishQueue={finishQueue}
         getDraft={async () => ({
           form, clientSubmissionId: clientSubmissionId.current, diagnosisEntries,
           categories: selectedInvestigationCategories,
@@ -899,7 +957,14 @@ provisional_diagnosis: "",
         }}
       />}
 
-      <form className="clinical-entry" onSubmit={handleSubmit}>
+      {ticket && <section className="dashboard-card">
+        <p role="status">{loading ? "Sending referral. Awaiting confirmation…" : "Queued on this device. Delivery is unconfirmed. Keep this form open. For urgent care, follow your facility’s offline procedure."}</p>
+        <button type="button" className="secondary-button" disabled={loading} onClick={() => {
+          setTicket(null);
+          setMessage("Automatic sending paused. Your encrypted draft remains on this device.");
+        }}>Pause automatic sending</button>
+      </section>}
+      <form ref={entry} inert={!!ticket || sealing || loading} className="clinical-entry" onSubmit={handleSubmit}>
 
         <h3>
           {t("patientInformation")}

@@ -437,6 +437,41 @@ await signIn(page);
   assert.equal(writes, 1);
   console.log("browser_phc_retry_shows_original_reference: passed");
 
+  let queuedWrites = 0;
+  await page.route("**/rest/v1/referrals?**", route => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      queuedWrites++;
+      assert.equal(request.postDataJSON().sync_source, "offline");
+      return route.fulfill({json:{id:crypto.randomUUID()}});
+    }
+    if (new URL(request.url()).searchParams.has("offline_client_id")) return route.fulfill({json:[]});
+    return route.fallback();
+  });
+  await signIn(page);
+  await page.getByRole("button", {name:/New Referral/}).filter({hasText:"+ New Referral"}).click();
+  await patient.fill("SYNTHETIC-QUEUE-PHC");
+  await page.locator('[name="patient_age_months"]').fill("30");
+  await page.locator('[name="patient_sex"]').selectOption("other");
+  await page.locator('[name="chief_complaint"]').fill("Synthetic reconnect exercise");
+  await page.locator('[name="receiving_facility_id"]').selectOption(destination);
+  await page.context().setOffline(true);
+  const phrase = crypto.randomUUID();
+  await page.locator("#draft-passphrase").fill(phrase);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button",{name:"Queue for automatic sending"}).click();
+  await page.getByText(/Queued on this device/).waitFor();
+  assert.equal(queuedWrites, 0);
+  assert.ok(await page.evaluate(secret => {
+    const stored = JSON.stringify(localStorage);
+    return !stored.includes(secret) && !stored.includes("SYNTHETIC-QUEUE-PHC");
+  }, phrase));
+  await page.context().setOffline(false);
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await page.getByText(/Referral saved\. REFLINK ID/).first().waitFor();
+  assert.equal(queuedWrites, 1);
+  console.log("browser_phc_reconnect_once: passed");
+
 } finally {
   await browser?.close();
   await development.close();

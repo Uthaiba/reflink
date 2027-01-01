@@ -16,13 +16,14 @@ function alreadySaved(data) {
   return error;
 }
 
-export async function createReferralOnce(client,payload,clientSubmissionId,fromDraft=false) {
+export async function createReferralOnce(client,payload,clientSubmissionId,fromDraft=false,canInsert=()=>true) {
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientSubmissionId))throw new Error("Invalid referral submission identifier.");
   const find=async()=>client.from("referrals").select("id, referral_number")
     .eq("referring_user_id",payload.referring_user_id).eq("offline_client_id",clientSubmissionId).maybeSingle();
   const before=await find();
   if(before.error)throw new Error("Existing submission status could not be checked. No new referral was submitted.");
   if(before.data)throw alreadySaved(before.data);
+  if (!canInsert()) throw new Error("Queued referral changed or expired. Review the draft before sending.");
   let inserted;
   try{
     inserted=await client.from("referrals").insert({...payload,offline_client_id:clientSubmissionId,
