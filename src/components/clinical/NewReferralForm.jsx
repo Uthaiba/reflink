@@ -302,6 +302,7 @@ provisional_diagnosis: "",
   const [selectedInvestigationCategories, setSelectedInvestigationCategories] =
     useState([]);
   const [selectedInvestigations, setSelectedInvestigations] = useState([]);
+  const savedPrint = useRef(null);
   const [printDraft, setPrintDraft] = useState(null);
   const [savedReferralInfo, setSavedReferralInfo] = useState(null);
   const hasUnsavedReferral = Object.entries(form).some(([field, value]) =>
@@ -498,7 +499,7 @@ provisional_diagnosis: "",
       treatment_given: form.treatment_given,
       referral_reason: form.referral_reason,
       urgency: form.urgency,
-      status: "sent",
+      status: "draft",
       created_at: new Date().toISOString(),
     };
 
@@ -781,6 +782,7 @@ provisional_diagnosis: "",
         referralNumber,
         patientIdentifier: form.patient_identifier,
       });
+      savedPrint.current = savedReferral;
       setPrintDraft(savedReferral);
 
       if (!attachmentWarning) {
@@ -923,7 +925,10 @@ provisional_diagnosis: "",
             <button
               type="button"
               className="secondary-button"
-              onClick={printReferralForm}
+              onClick={() => {
+                flushSync(() => setPrintDraft(savedPrint.current));
+                void printReferralForm();
+              }}
             >
               🖨 Print Saved Form
             </button>
@@ -1545,7 +1550,7 @@ provisional_diagnosis: "",
       {printDraft && (
         <PrintReferralSheet
           referral={printDraft}
-          copyLabel="DRAFT REFERRAL"
+          copyLabel={printDraft.status === "draft" ? "DRAFT REFERRAL" : "REFERRING FACILITY COPY"}
         />
       )}
 

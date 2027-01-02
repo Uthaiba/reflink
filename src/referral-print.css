@@ -1,57 +1,77 @@
 .referral-view-filter { display: flex; align-items: center; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
 
-/* The sheet is a body-level React portal. Remove the app from print layout,
-   rather than making it invisible while retaining its multi-page height. */
+/* The portal sits outside the dashboard. Keep screen rules out of the paper form. */
+@media screen { body > .paper-form { display:none !important; } }
 @media print {
-  @page { size: A4 portrait; margin: 10mm; }
-  html, body { width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
-  body > :not(.printable-referral-sheet) { display: none !important; }
-  body > .printable-referral-sheet {
-    display: block !important; position: static !important;
-    width: 100% !important; max-width: none !important;
-    font-size: 10pt !important; line-height: 1.35 !important;
+  @page { size:A4 portrait; margin:14mm 16mm; }
+  html, body {
+    display:block !important; width:auto !important; height:auto !important;
+    min-width:0 !important; min-height:0 !important; overflow:visible !important;
+    margin:0 !important; padding:0 !important; background:white !important;
   }
-  .printable-referral-sheet .print-section { break-inside: auto !important; page-break-inside: auto !important; }
-  .printable-referral-sheet .print-section-title { break-after: avoid !important; }
-  .printable-referral-sheet .print-section-title h2 { font-size: 12pt !important; }
-  .printable-referral-sheet .print-brand-block { display: flex !important; align-items: center; gap: 3mm; }
-  .printable-referral-sheet p,
-  .printable-referral-sheet strong,
-  .printable-referral-sheet td { font-size: 10pt !important; line-height: 1.35 !important; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .printable-referral-sheet span,
-  .printable-referral-sheet small,
-  .printable-referral-sheet th { font-size: 9pt !important; line-height: 1.3 !important; }
-  .printable-referral-sheet .print-table { break-inside: auto !important; page-break-inside: auto !important; }
-  .printable-referral-sheet thead { display: table-header-group; }
-  .printable-referral-sheet .print-grid,
-  .printable-referral-sheet .print-narrative-grid { break-inside: auto !important; page-break-inside: auto !important; }
-  .printable-referral-sheet .print-grid > div,
-  .printable-referral-sheet .print-narrative-card { min-width: 0; }
-  .printable-referral-sheet .print-document-footer { position: static !important; }
-}
-
-@media print {
-  .printable-referral-sheet .print-section { margin-top: 2mm !important; }
-  .printable-referral-sheet .print-section-title h2::after { display: none !important; }
-  .printable-referral-sheet .print-narrative-grid { gap: 1.5mm !important; }
-  .printable-referral-sheet .print-narrative-grid > div {
-    padding: 1.8mm !important; min-height: 0 !important;
-    break-inside: avoid !important; page-break-inside: avoid !important;
+  body > :not(.printable-referral-sheet) { display:none !important; }
+  body > .printable-referral-sheet.paper-form {
+    display:block !important; position:static !important;
+    width:100% !important; max-width:none !important;
+    font:10pt/1.32 Arial, sans-serif !important; color:#111 !important;
+    text-align:left !important; background:transparent !important;
+    & * {
+      all:revert !important;
+      visibility:visible !important; box-sizing:border-box !important;
+      font:inherit !important; color:inherit !important;
+      overflow-wrap:anywhere !important; margin:0 !important; padding:0 !important;
+      background:transparent !important;
+    }
+    & *::before, & *::after { content:none !important; }
+    & .paper-watermark {
+      position:fixed !important; top:50% !important; left:50% !important;
+      transform:translate(-50%,-50%) !important; width:100% !important;
+      height:170mm !important; pointer-events:none !important;
+      print-color-adjust:exact !important;
+    }
+    & .paper-watermark text { font:bold 150px Arial,sans-serif !important; fill:#e8e8e8 !important; text-anchor:middle !important; transform-origin:350px 350px !important; transform:rotate(-45deg) !important; }
+    & > :not(svg) { position:relative !important; }
+    & b, & strong, & th { font-weight:bold !important; }
+    & .paper-heading, & .paper-meta, & .paper-facility, & .print-signature-section {
+      display:grid !important; align-items:center !important; gap:3mm !important;
+      break-inside:avoid !important;
+    }
+    & .paper-heading { grid-template-columns:1fr 2fr 1fr !important; margin-bottom:4mm !important; }
+    & .paper-heading img { width:35mm !important; height:auto !important; filter:grayscale(1) !important; }
+    & .paper-heading h1 { font:bold 15pt Arial,sans-serif !important; text-align:center !important; }
+    & .paper-heading div { text-align:right !important; font-size:8.5pt !important; }
+    & .paper-meta { grid-template-columns:1.45fr 1fr 1fr !important; margin-bottom:2mm !important; }
+    & .paper-meta b { margin-right:1mm !important; }
+    & .paper-facility { grid-template-columns:29mm 1fr !important; margin-bottom:2mm !important; }
+    & .paper-facility div { border-bottom:.5pt solid #555 !important; padding-bottom:1mm !important; }
+    & .print-section { margin-top:3mm !important; break-inside:auto !important; }
+    & .print-section-title { break-after:avoid !important; }
+    & .print-section-title h2 {
+      font:bold 10pt/1.2 Arial,sans-serif !important; text-transform:uppercase !important;
+      border-block:1pt solid #111 !important; padding:1mm 0 !important;
+      break-after:avoid !important;
+    }
+    & .print-grid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; border-left:.6pt solid !important; }
+    & .print-patient-grid { grid-template-columns:2fr 1fr 1fr 1.5fr !important; }
+    & .print-grid > div { padding:1mm 2mm !important; border:solid #111 !important; border-width:0 .6pt .6pt 0 !important; break-inside:avoid !important; }
+    & .print-grid-span-2 { grid-column:1/-1 !important; }
+    & .print-grid span { display:block !important; font-size:9pt !important; }
+    & .print-grid strong { font-weight:normal !important; }
+    & .print-narrative-grid > div, & .print-section > .print-narrative-card, & .print-empty-state {
+      display:flow-root !important; border-bottom:.45pt solid #888 !important;
+      padding:1.5mm 0 !important; break-inside:avoid !important;
+    }
+    & .print-narrative-grid span { float:left !important; width:49mm !important; vertical-align:top !important; font-weight:bold !important; }
+    & .print-narrative-grid :is(p,strong) { display:block !important; margin-left:50mm !important; white-space:pre-wrap !important; font-weight:normal !important; }
+    & .print-narrative-card p, & td { white-space:pre-wrap !important; }
+    & table { width:100% !important; border-collapse:collapse !important; }
+    & th, & td { border:.6pt solid #333 !important; padding:1mm 2mm !important; text-align:left !important; vertical-align:top !important; }
+    & tr { break-inside:avoid !important; }
+    & .receiving-update-section { break-before:page !important; }
+    & .print-signature-section { grid-template-columns:1fr 1fr .8fr !important; gap:8mm !important; margin:5mm 0 !important; }
+    & .signature-block span { font-weight:bold !important; }
+    & .signature-line, & .stamp-box { height:10mm !important; border-bottom:.65pt solid !important; }
+    & .signature-block small, & .print-document-footer { font-size:9pt !important; }
+    & .print-document-footer { break-before:avoid !important; }
   }
-  .printable-referral-sheet .print-grid > div { padding: 1.5mm 2mm !important; break-inside: avoid !important; }
-  .printable-referral-sheet .print-empty-state { font-size: 9pt !important; min-height: 0 !important; padding: 1.5mm !important; }
-  .printable-referral-sheet .print-brand-mark { border: 1px solid #333 !important; border-radius: 2mm; font-weight: bold; }
-  .printable-referral-sheet .print-brand-mark span { font-size: 16pt !important; }
-  .printable-referral-sheet .print-document-footer { display: block !important; text-align: left !important; }
-  .printable-referral-sheet .print-document-footer > div { display: inline-flex !important; gap: 2mm; margin-right: 4mm; }
-  .printable-referral-sheet .print-document-footer p { margin: 1mm 0 0 !important; }
-}
-
-/* Keep the long, discharged acceptance record compact without shrinking text. */
-@media print {
-  .printable-referral-sheet .print-table th,
-  .printable-referral-sheet .print-table td { padding: 0.8mm 2mm !important; }
-  .printable-referral-sheet .print-narrative-grid > div { padding: 1.2mm 1.8mm !important; }
-  .printable-referral-sheet .print-section { margin-top: 1.5mm !important; }
-  .printable-referral-sheet .print-document-footer { margin-top: 2mm !important; padding-top: 1mm !important; }
 }
