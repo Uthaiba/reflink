@@ -23,14 +23,18 @@
       background:transparent !important;
     }
     & *::before, & *::after { content:none !important; }
-    & .paper-watermark {
-      position:fixed !important; top:50% !important; left:50% !important;
-      transform:translate(-50%,-50%) !important; width:100% !important;
-      height:170mm !important; pointer-events:none !important;
-      print-color-adjust:exact !important;
+    & > .paper-watermark {
+      position:fixed !important; top:0 !important; left:0 !important;
+      width:100% !important; height:265mm !important;
+      display:grid !important; place-items:center !important; pointer-events:none !important;
     }
-    & .paper-watermark text { font:bold 150px Arial,sans-serif !important; fill:#e8e8e8 !important; text-anchor:middle !important; transform-origin:350px 350px !important; transform:rotate(-45deg) !important; }
-    & > :not(svg) { position:relative !important; }
+    & .paper-watermark span {
+      display:block !important; transform:rotate(-45deg) !important;
+      font:bold 98pt Arial,sans-serif !important; color:#e8e8e8 !important;
+      print-color-adjust:exact !important; white-space:nowrap !important;
+    }
+    & > :not(.paper-watermark) { position:relative !important; }
+    & .paper-continuation { margin-bottom:4mm !important; text-align:right !important; }
     & b, & strong, & th { font-weight:bold !important; }
     & .paper-heading, & .paper-meta, & .paper-facility, & .print-signature-section {
       display:grid !important; align-items:center !important; gap:3mm !important;
@@ -68,9 +72,11 @@
     & th, & td { border:.6pt solid #333 !important; padding:1mm 2mm !important; text-align:left !important; vertical-align:top !important; }
     & tr { break-inside:avoid !important; }
     & .receiving-update-section { break-before:page !important; }
+    & .print-section:has(~ .print-signature-section) { margin-top:5mm !important; }
+    & .print-section:has(~ .print-signature-section) .print-narrative-card { padding-block:2.3mm !important; }
     & .print-signature-section { grid-template-columns:1fr 1fr .8fr !important; gap:8mm !important; margin:5mm 0 !important; }
     & .signature-block span { font-weight:bold !important; }
-    & .signature-line, & .stamp-box { height:10mm !important; border-bottom:.65pt solid !important; }
+    & .signature-line, & .stamp-box { height:15mm !important; border-bottom:.65pt solid !important; }
     & .signature-block small, & .print-document-footer { font-size:9pt !important; }
     & .print-document-footer { break-before:avoid !important; }
   }

@@ -360,10 +360,7 @@ export function PrintReferralSheet({
 
   return createPortal(
     <div className="printable-referral-sheet paper-form">
-      <svg className="paper-watermark" viewBox="0 0 700 700" aria-hidden="true">
-        <text x="350" y="350" textAnchor="middle" transform="rotate(-45 350 350)"
-          fontFamily="Arial, sans-serif" fontWeight="bold" fontSize="150" fill="#e9e9e9">REFLINK</text>
-      </svg>
+      <div className="paper-watermark" aria-hidden="true"><span>REFLINK</span></div>
       <header className="paper-heading">
         <img className="official-document-logo" src="/reflink-logo.png" alt="REFLINK" width="192" height="64" />
         <h1>Patient Referral Form</h1>
@@ -403,9 +400,7 @@ export function PrintReferralSheet({
           <div>
             <span>Age</span>
             <strong>
-              {formatPatientAge(
-                referral?.patient_age_months
-              )}
+              {referral?.patient_age_months == null || referral.patient_age_months === "" ? "Not recorded" : formatPatientAge(referral.patient_age_months)}
             </strong>
           </div>
 
@@ -691,11 +686,37 @@ export function PrintReferralSheet({
 
 
       {/* =====================================================
+          SIGNATURES
+      ===================================================== */}
+      <section className="print-signature-section">
+
+        <div className="signature-block">
+          <span>Referring Health Worker</span>
+          <div className="signature-line" />
+          <small>Name, signature and date</small>
+        </div>
+
+        <div className="signature-block">
+          <span>Receiving Health Worker</span>
+          <div className="signature-line" />
+          <small>Name, signature and date</small>
+        </div>
+
+        <div className="signature-block stamp-signature">
+          <span>Facility Stamp</span>
+          <div className="stamp-box" />
+        </div>
+
+      </section>
+
+
+      {/* =====================================================
           RECEIVING FACILITY UPDATE
       ===================================================== */}
       {hasReceivingUpdate && (
 
         <section className="print-section receiving-update-section">
+          <div className="paper-continuation"><b>Patient Referral Form</b> · {patientIdentifier} · {referralId}</div>
 
           <div className="print-section-title">
             <h2>Receiving Facility Update</h2>
@@ -820,37 +841,11 @@ export function PrintReferralSheet({
 
 
       {/* =====================================================
-          SIGNATURES
-      ===================================================== */}
-      <section className="print-signature-section">
-
-        <div className="signature-block">
-          <span>Referring Health Worker</span>
-          <div className="signature-line" />
-          <small>Signature / Date</small>
-        </div>
-
-        <div className="signature-block">
-          <span>Receiving Health Worker</span>
-          <div className="signature-line" />
-          <small>Signature / Date</small>
-        </div>
-
-        <div className="signature-block stamp-signature">
-          <span>Facility Stamp</span>
-          <div className="stamp-box" />
-          
-        </div>
-
-      </section>
-
-
-      {/* =====================================================
           DOCUMENT FOOTER
       ===================================================== */}
       <footer className="print-document-footer">
         <b>{referralId}</b> · Confidential. Keep this copy with the referral record.
-        {copyLabel === "DRAFT REFERRAL" && <strong> Draft only. Digital submission is unconfirmed.</strong>}
+
       </footer>
 
     </div>, document.body

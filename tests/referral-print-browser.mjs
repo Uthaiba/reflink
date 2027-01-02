@@ -65,7 +65,7 @@ try {
   const sheet = page.locator('.printable-referral-sheet');
   for (const expected of ['SYNTHETIC PHC A','SYNTHETIC RECEIVING B','Inpatient Information','Synthetic Test Ward B','Discharge Information',referral.follow_up_plan,'Disposition at Assessment','Patient Discharged']) assert.ok((await sheet.textContent()).includes(expected),expected);
   assert.equal(await sheet.locator(".paper-watermark").evaluate(el=>getComputedStyle(el).position),"fixed");
-  assert.equal(await sheet.locator(".paper-watermark text").textContent(),"REFLINK");
+  assert.equal(await sheet.locator(".paper-watermark span").textContent(),"REFLINK");
   const logo = sheet.locator('img[src="/reflink-logo.png"]');
   await logo.evaluate(image => image.decode());
   assert.ok(await logo.isVisible());
@@ -130,6 +130,7 @@ try {
   assert.ok(offlineText.includes('SYNTHETIC-OFFLINE-PRINT'));
   assert.ok(offlineText.includes('DRAFT REFERRAL'));
   assert.ok(offlineText.includes("Not submitted"));
+  assert.ok(!offlineText.includes("0 months"));
   assert.ok(!offlineText.includes("Referral Completed"));
   assert.match(execFileSync('pdfimages',['-list',offlinePdf],{encoding:'utf8'}), /\bimage\b/);
   const profileDir = mkdtempSync(join(tmpdir(), 'reflink-draft-test-'));
