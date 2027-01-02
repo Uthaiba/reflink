@@ -31,11 +31,40 @@ createRoot(document.getElementById('root')).render(React.createElement('main', {
   React.createElement(HospitalFeedback, {referral:{id:'synthetic',status:'discharged'},onComplete:()=>{}}),
   React.createElement(PhcFollowUp, {referralId:'synthetic'})));
 </script></body></html>`;
+const adminHarness = harness.slice(0,harness.indexOf("import AggregateChart")) + `
+import AdminDashboard from '/src/components/dashboards/AdminDashboard.jsx';
+import '/src/index.css';
+import '/src/App.css';
+import '/src/reflink-theme-professional.css';
+import '/src/admin-dashboard-modern.css';
+import '/src/reflink-clinical-accessibility.css';
+import '/src/referral-print.css';
+import '/src/reflink-logo.css';
+import '/src/workspace-ui.css';
+import '/src/clinical-layout.css';
+createRoot(document.getElementById('root')).render(React.createElement('div',{className:'app-v24'},
+  React.createElement(AdminDashboard,{profile:{id:'admin-fixture',role:'administrator'}})));
+</script></body></html>`;
+const reportHarness = mobileHarness.slice(0,mobileHarness.indexOf("createRoot(document")) + `
+import PublicHealthIntelligence from '/src/components/dashboards/PublicHealthIntelligence.jsx';
+import {supabase} from '/src/lib/supabase.js';
+import '/src/clinical-layout.css';
+supabase.auth.getUser = async () => ({data:{user:{id:"synthetic"}}});
+createRoot(document.getElementById('root')).render(React.createElement('main',{className:'app-v24'},React.createElement(PublicHealthIntelligence)));
+</script></body></html>`;
 const development = await createServer({ define: {
   'import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED': JSON.stringify('true'),
   'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://reflink-synthetic.invalid'),
   'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('synthetic-public-client'),
 }, server: { host: "127.0.0.1", port: 4180, strictPort: true }, plugins: [{ name: "synthetic-browser-harness", configureServer(server) {
+  server.middlewares.use("/__admin-scope", async (_request,response)=>{
+    response.setHeader("Content-Type","text/html");
+    response.end(await server.transformIndexHtml("/__admin-scope",adminHarness));
+  });
+  server.middlewares.use("/__monthly", async (_request,response)=>{
+    response.setHeader("Content-Type","text/html");
+    response.end(await server.transformIndexHtml("/__monthly",reportHarness));
+  });
   server.middlewares.use("/__mobile-continuity", async (_request, response) => {
     response.setHeader("Content-Type", "text/html");
     response.end(await server.transformIndexHtml("/__mobile-continuity", mobileHarness));
@@ -108,6 +137,145 @@ try {
       labels.length > 0 && labels.every(label => getComputedStyle(label).display === "grid")));
   }
   console.log("browser_continuity_form_responsive_layout: passed");
+
+  // Simulate a committed handoff followed by a failed read and a lost PHC response.
+  let handoff;
+  let sendAttempts = 0;
+  let feedbackReads = 0;
+  await page.route("**/rest/v1/rpc/submit_counter_referral", route => {
+    if (++sendAttempts === 1) return route.fulfill({status:400,json:{message:"Synthetic send interruption"}});
+    assert.equal(handoff, undefined);
+    handoff = route.request().postDataJSON();
+    return route.fulfill({json:[{referral_status:"completed",completed_at:"2025-01-01T12:00:00Z"}]});
+  });
+  await page.route("**/rest/v1/counter_referrals?**", route => {
+    if (!handoff) return route.fulfill({json:[]});
+    if (++feedbackReads === 1) return route.fulfill({status:400,json:{message:"Synthetic interruption"}});
+    return route.fulfill({json:[{final_diagnosis:handoff.p_final_diagnosis,outcome:handoff.p_outcome,
+      treatment_provided:handoff.p_treatment_provided,follow_up_instructions:handoff.p_follow_up_instructions,
+      referred_further_to:handoff.p_referred_further_to,created_at:"2025-01-01T12:00:00Z"}]});
+  });
+  const hospital = page.getByRole("region",{name:"Final hospital feedback"});
+  await hospital.getByLabel("Final diagnosis").fill("Synthetic diagnosis");
+  await hospital.locator("select").selectOption("referred_further");
+  await hospital.getByLabel("Referred to").fill("Synthetic destination");
+  await hospital.getByLabel("Treatment provided").fill("Synthetic care");
+  await hospital.getByLabel("Follow-up instructions").fill("Synthetic follow-up plan");
+  await hospital.getByRole("button",{name:/send final feedback/i}).click();
+  await hospital.getByRole("button",{name:"Check for saved feedback"}).click();
+  await hospital.getByText(/No saved feedback found/).waitFor();
+  assert.equal(await hospital.locator('[name="plan"]').inputValue(),"Synthetic follow-up plan");
+  await hospital.getByRole("button",{name:/send final feedback/i}).click();
+  await hospital.getByText("Final hospital feedback sent.").waitFor();
+  assert.equal(sendAttempts,2);
+  await hospital.getByRole("button",{name:"Check feedback again"}).click();
+  await hospital.getByText("Synthetic follow-up plan",{exact:true}).waitFor();
+  await hospital.getByText("Synthetic destination",{exact:true}).waitFor();
+  assert.equal(await hospital.locator("form").count(),0);
+
+  const contact = page.getByRole("region",{name:"PHC follow-up"});
+  const operations = [];
+  await page.route("**/rest/v1/rpc/phc_follow_up_history", route => {
+    const fields = route.request().postDataJSON();
+    operations.push(fields.p_operation);
+    if (operations.length === 1) return route.fulfill({status:400,json:{message:"Synthetic interruption"}});
+    return route.fulfill({json:[{kind:fields.p_kind,encounter_at:fields.p_encounter,outcome:fields.p_outcome,next_action:fields.p_next}]});
+  });
+  await contact.locator("select").selectOption("attempted");
+  await contact.locator("input").fill("2025-01-02T12:00");
+  await contact.locator('[name="outcome"]').fill("Synthetic attempt");
+  await contact.locator('[name="next"]').fill("Synthetic next step");
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.getByText(/Save could not be confirmed/).waitFor();
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.locator(".contact-action").getByText("Latest next action").waitFor();
+  assert.equal(operations.length,2);
+  assert.ok(operations[0] && operations[0] === operations[1]);
+  assert.match(await contact.innerText(), /No completed encounter recorded/);
+  await contact.locator("select").selectOption("performed");
+  await contact.locator("input").fill("2025-01-03T12:00");
+  await contact.locator('[name="outcome"]').fill("Synthetic completed contact");
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.getByText("Follow-up performed",{exact:true}).waitFor();
+  assert.notEqual(operations[1],operations[2]);
+  await page.unroute("**/rest/v1/rpc/phc_follow_up_history");
+  await page.unroute("**/rest/v1/counter_referrals?**");
+  await page.unroute("**/rest/v1/rpc/submit_counter_referral");
+  console.log("browser_continuity_handoff_read_recovery_and_contact_retry: passed");
+
+  const adminPage=await context.newPage();
+  adminPage.setDefaultTimeout(8000);
+  let failLoad=false;
+  await adminPage.route("**/rest/v1/**",route=>failLoad && route.request().url().includes("/referrals?")
+    ? route.fulfill({status:403,json:{message:"Synthetic load failure"}}) : route.fulfill({json:[]}));
+  await adminPage.goto("http://127.0.0.1:4180/__admin-scope");
+  const scope=adminPage.locator(".admin-scope-note");
+  await scope.getByText(/No referrals are visible/).waitFor();
+  assert.equal(await adminPage.locator(".admin-executive-strip,.admin-bar-chart").count(),0);
+  for(const width of [320,390,768,1366]){
+    await adminPage.setViewportSize({width,height:800});
+    assert.ok(await adminPage.locator(".admin-modern-topbar").evaluate(bar=>{
+      const box=bar.getBoundingClientRect();
+      return [...bar.querySelectorAll("input,select,button")].every(control=>{
+        const b=control.getBoundingClientRect();
+        return b.width>0 && b.top>=box.top-1 && b.bottom<=box.bottom+1 && b.left>=-1 && b.right<=innerWidth+1;
+      });
+    }),"Admin toolbar at "+width);
+  }
+  failLoad=true;
+  await adminPage.getByTitle("Refresh dashboard").click();
+  await scope.getByText(/Unable to load referrals/).waitFor();
+  await adminPage.close();
+  console.log("browser_admin_scoped_dashboard: passed");
+
+  const reportPage=await context.newPage();
+  reportPage.setDefaultTimeout(8000);
+  let role="phc_staff", count=20, requests=0;
+  await reportPage.route("**/rest/v1/profiles?**",r=>r.fulfill({json:{role}}));
+  await reportPage.route("**/rest/v1/rpc/**",r=>{
+    requests++;
+    const rpc=r.request().url().split("/").pop();
+    const date=r.request().postDataJSON().p_start_date;
+    const row={referral_count:date==="2026-10-01"?2:count,small_cell_suppressed:false,
+      acknowledged_count:12,acknowledged_count_suppressed:false,arrival_confirmed_count:9,arrival_count_suppressed:false,
+      assessment_completed_count:8,assessment_count_suppressed:false,referral_completed_count:6,
+      completion_count_suppressed:false,chronology_anomaly_count:0,chronology_anomaly_suppressed:false};
+    const path={sending_facility_type:"PHC",receiving_facility_type:"Hospital",small_cell_suppressed:false};
+    return r.fulfill({json:rpc==="get_admin_referral_volume"?[row]:rpc==="get_admin_referral_pathway_summary"?
+      [{...path,referral_count:15},{...path,receiving_facility_type:"Clinic",referral_count:5},
+       {...path,receiving_facility_type:"Hidden",referral_count:3}]:[]});
+  });
+  await reportPage.goto("http://127.0.0.1:4180/__monthly");
+  await reportPage.locator("#rphi-month").fill("2026-12");
+  const generate=reportPage.getByRole("button",{name:"Generate report"});
+  await generate.click();
+  await reportPage.getByText(/Authorized reporting access is required/).waitFor();
+  assert.equal(requests,0);
+  role="administrator";
+  await generate.click();
+  const charts=reportPage.locator(".report-figures");
+  await charts.locator("svg").waitFor();
+  assert.equal(await charts.locator("circle").count(),5);
+  assert.equal(await charts.locator("line").count(),3);
+  assert.equal(await charts.locator(".figure-track").count(),5);
+  assert.match(await charts.locator(".pathway-pie").evaluate(el=>getComputedStyle(el).backgroundImage),/conic-gradient/);
+  assert.match(await charts.innerText(),/75.0%/);
+  assert.doesNotMatch(await charts.innerText(),/Hidden/);
+  for(const width of [320,390,768,1366]){
+    await reportPage.setViewportSize({width,height:800});
+    assert.ok(await charts.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1),"Chart overflow "+width);
+  }
+  count=30;
+  await reportPage.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await charts.locator("article").first().getByText("30",{exact:true}).waitFor();
+  await charts.locator("svg").waitFor();
+  await reportPage.getByRole("checkbox",{name:/Refresh every minute/}).uncheck();
+  const paused=requests;
+  await reportPage.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await reportPage.waitForTimeout(200);
+  assert.equal(requests,paused);
+  await reportPage.close();
+  console.log("browser_monthly_role_bar_pie_trend_gap_reconnect_pause: passed");
 
   const user = { id: "00000000-0000-4000-8000-000000000001", email: "phc@example.invalid" };
   const profile = { id: user.id, role: "phc_staff", full_name: "Synthetic tester", facility_id: "test-facility", must_change_password: false };
@@ -436,6 +604,66 @@ await signIn(page);
   assert.ok((await notice.innerText()).includes("Saved reference: " + original.referral_number + "."));
   assert.equal(writes, 1);
   console.log("browser_phc_retry_shows_original_reference: passed");
+
+  let queuedWrites = 0;
+  await page.route("**/rest/v1/referrals?**", route => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      queuedWrites++;
+      assert.equal(request.postDataJSON().sync_source, "offline");
+      return route.fulfill({json:{id:crypto.randomUUID()}});
+    }
+    if (new URL(request.url()).searchParams.has("offline_client_id")) return route.fulfill({json:[]});
+    return route.fallback();
+  });
+  await signIn(page);
+  await page.getByRole("button", {name:/New Referral/}).filter({hasText:"+ New Referral"}).click();
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({width, height:840});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Referral overflow at " + width);
+    assert.equal(await page.locator("details.referral-extra[open]").count(), 0);
+    assert.equal(await page.locator("form.clinical-entry :required:not(:visible)").count(), 0);
+  }
+  await page.setViewportSize({width:320, height:840});
+  const urgency = page.getByLabel("Urgency *", {exact:true});
+  await urgency.selectOption("emergency");
+  assert.ok(await page.locator('[name="physical_findings"]').evaluate(el=>el.required && el.validity.valueMissing));
+  await urgency.selectOption("routine");
+  const contacts = page.locator("summary").filter({hasText:"Patient and caregiver contacts"});
+  await contacts.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#patient_address").fill("Synthetic address");
+  await contacts.click();
+  assert.equal(await page.locator("#patient_address").inputValue(),"Synthetic address");
+  const investigations = page.locator("summary").filter({hasText:"Investigations and result attachments"});
+  await investigations.click();
+  await page.getByText("Imaging",{exact:true}).first().click();
+  await page.getByText("Ultrasound",{exact:true}).first().waitFor();
+  await investigations.click();
+  await page.locator("summary").filter({hasText:"Offline referral"}).click();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Offline controls overflow");
+  console.log("browser_compact_referral_emergency_and_optional_fields: passed");
+  await patient.fill("SYNTHETIC-QUEUE-PHC");
+  await page.locator('[name="patient_age_months"]').fill("30");
+  await page.locator('[name="patient_sex"]').selectOption("other");
+  await page.locator('[name="chief_complaint"]').fill("Synthetic reconnect exercise");
+  await page.locator('[name="receiving_facility_id"]').selectOption(destination);
+  await page.context().setOffline(true);
+  const phrase = crypto.randomUUID();
+  await page.locator("#draft-passphrase").fill(phrase);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button",{name:"Queue for automatic sending"}).click();
+  await page.getByText(/Queued on this device/).waitFor();
+  assert.equal(queuedWrites, 0);
+  assert.ok(await page.evaluate(secret => {
+    const stored = JSON.stringify(localStorage);
+    return !stored.includes(secret) && !stored.includes("SYNTHETIC-QUEUE-PHC");
+  }, phrase));
+  await page.context().setOffline(false);
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await page.getByText(/Referral saved\. REFLINK ID/).first().waitFor();
+  assert.equal(queuedWrites, 1);
+  console.log("browser_phc_reconnect_once: passed");
 
 } finally {
   await browser?.close();

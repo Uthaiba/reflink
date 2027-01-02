@@ -64,6 +64,8 @@ try {
   assert.equal(await page.locator('#root').isVisible(),false,'Screen content must leave the print layout');
   const sheet = page.locator('.printable-referral-sheet');
   for (const expected of ['SYNTHETIC PHC A','SYNTHETIC RECEIVING B','Inpatient Information','Synthetic Test Ward B','Discharge Information',referral.follow_up_plan,'Disposition at Assessment','Patient Discharged']) assert.ok((await sheet.textContent()).includes(expected),expected);
+  assert.equal(await sheet.locator(".paper-watermark").evaluate(el=>getComputedStyle(el).position),"fixed");
+  assert.equal(await sheet.locator(".paper-watermark span").textContent(),"REFLINK");
   const logo = sheet.locator('img[src="/reflink-logo.png"]');
   await logo.evaluate(image => image.decode());
   assert.ok(await logo.isVisible());
@@ -127,6 +129,9 @@ try {
   const offlineText = execFileSync('pdftotext',[offlinePdf,'-'],{encoding:'utf8'});
   assert.ok(offlineText.includes('SYNTHETIC-OFFLINE-PRINT'));
   assert.ok(offlineText.includes('DRAFT REFERRAL'));
+  assert.ok(offlineText.includes("Not submitted"));
+  assert.ok(!offlineText.includes("0 months"));
+  assert.ok(!offlineText.includes("Referral Completed"));
   assert.match(execFileSync('pdfimages',['-list',offlinePdf],{encoding:'utf8'}), /\bimage\b/);
   const profileDir = mkdtempSync(join(tmpdir(), 'reflink-draft-test-'));
   const secret = randomUUID();
@@ -141,6 +146,7 @@ try {
     await first.goto('http://127.0.0.1:4181/__synthetic-print?draft');
     await first.locator('[name="patient_identifier"]').fill('SYNTHETIC-RESTART');
     await profile.setOffline(true);
+    await first.locator("summary").filter({hasText:"Offline referral"}).click();
     await first.locator('#draft-passphrase').fill(secret);
     await first.getByRole('button', {name:'Save encrypted draft'}).click();
     await first.getByText(/Encrypted draft saved on this device/).waitFor();
@@ -160,6 +166,7 @@ try {
     profile = await openProfile();
     const second = await profile.newPage();
     await second.goto('http://127.0.0.1:4181/__synthetic-print?draft');
+    await second.locator("summary").filter({hasText:"Offline referral"}).click();
     await second.locator('#draft-passphrase').fill(secret);
     second.once('dialog', dialog => dialog.accept());
     await second.getByRole('button', {name:'Restore draft'}).click();

@@ -4,6 +4,7 @@ import { useLanguage } from "../../lib/i18n.jsx";
 import { facilityDirectory } from "../../lib/facilityDirectory.js";
 import { supabase } from "../../lib/supabase.js";
 import { registerClinicalDraft } from "../../lib/clinicalDraftNavigation.js";
+import { monitorQueuedReferral, checkQueuedAccount, transientProfileFailure } from "../../lib/reconnectQueue.js";
 import EncryptedDraftPanel from "../EncryptedDraftPanel.jsx";
 import { restoreDraftWithFiles, serializeDraftInvestigations, snapshotSubmittedDraft, clearConfirmedDraft } from "../../lib/encryptedDrafts.js";
 import { createReferralOnce } from "../../lib/referralSubmission.js";
@@ -240,6 +241,9 @@ function InvestigationResultEditor({ item, onChange, onFileChange }) {
 export default function NewReferralForm({ onBack, ownerId, referringFacilityId }) {
   const { t } = useLanguage();
   const clientSubmissionId = useRef(crypto.randomUUID());
+  const entry = useRef(null);
+  const [ticket, setTicket] = useState(null);
+  const [sealing, setSealing] = useState(false);
   const submissionInFlight = useRef(false);
   const [fromDeviceDraft, setFromDeviceDraft] = useState(false);
 
@@ -298,6 +302,7 @@ provisional_diagnosis: "",
   const [selectedInvestigationCategories, setSelectedInvestigationCategories] =
     useState([]);
   const [selectedInvestigations, setSelectedInvestigations] = useState([]);
+  const savedPrint = useRef(null);
   const [printDraft, setPrintDraft] = useState(null);
   const [savedReferralInfo, setSavedReferralInfo] = useState(null);
   const hasUnsavedReferral = Object.entries(form).some(([field, value]) =>
@@ -494,7 +499,7 @@ provisional_diagnosis: "",
       treatment_given: form.treatment_given,
       referral_reason: form.referral_reason,
       urgency: form.urgency,
-      status: "sent",
+      status: "draft",
       created_at: new Date().toISOString(),
     };
 
@@ -516,9 +521,35 @@ provisional_diagnosis: "",
     return `RF-${year}-${randomPart}`;
   };
 
-  const handleSubmit = async (e) => {
+  const prepareQueue = () => {
+    if (!ownerId || !referringFacilityId || submissionInFlight.current || ticket) return false;
+    if (!entry.current.reportValidity()) return false;
+    if (Object.values(diagnosisDraft).some(Boolean)) {
+      setError("Add or clear the unfinished diagnosis before queuing.");
+      return false;
+    }
+    if (!window.confirm("Send this referral automatically when online? If already connected, sending starts now.")) return false;
+    submissionInFlight.current = true;
+    setError("");
+    setMessage("");
+    setSavedReferralInfo(null);
+    setSealing(true);
+    return true;
+  };
 
-    e.preventDefault();
+  const finishQueue = (saved) => {
+    submissionInFlight.current = false;
+    setSealing(false);
+    if (saved) {
+      setFromDeviceDraft(true);
+      setTicket({...saved, owner:ownerId, facility:referringFacilityId, id:clientSubmissionId.current});
+    }
+  };
+
+  const handleSubmit = async (e, current) => {
+
+    e?.preventDefault();
+    if (ticket && !current) return;
     if (submissionInFlight.current) return;
     submissionInFlight.current = true;
 
@@ -528,8 +559,10 @@ provisional_diagnosis: "",
     setMessage("");
     setLoading(true);
 
+    let retry = false;
     try {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        if (ticket) { retry = true; return "retry"; }
         throw new Error("Device is offline. Keep this form open or use Print Draft for the paper handoff. Submit when connected.");
       }
 
@@ -541,6 +574,10 @@ provisional_diagnosis: "",
         error: userError,
       } = await supabase.auth.getUser();
 
+      if (ticket && userError?.name === "AuthRetryableFetchError") {
+        retry = true;
+        return "retry";
+      }
       if (userError && userError.status !== 401 && userError.status !== 403 && userError.name !== "AuthSessionMissingError") {
         throw new Error(
           "REFLINK could not verify your sign-in. Keep this form open, check your connection and try again. No referral was submitted."
@@ -556,6 +593,7 @@ provisional_diagnosis: "",
       const {
         data: profile,
         error: profileError,
+        status: profileStatus,
       } = await supabase
         .from("profiles")
         .select(
@@ -564,6 +602,10 @@ provisional_diagnosis: "",
         .eq("id", user.id)
         .single();
 
+      if (ticket && profileError && transientProfileFailure(profileStatus)) {
+        retry = true;
+        return "retry";
+      }
       if (
         profileError ||
         !profile
@@ -579,6 +621,12 @@ provisional_diagnosis: "",
         );
       }
 
+      if (ticket) {
+        checkQueuedAccount(ticket, user, profile);
+        if (!current() || ticket.id !== clientSubmissionId.current) {
+          throw new Error("Sending stopped. Review the saved draft before retrying.");
+        }
+      }
       const referralNumber =
         generateReferralNumber();
 
@@ -700,7 +748,7 @@ provisional_diagnosis: "",
         if (ownerId === user.id) draftSnapshot = snapshotSubmittedDraft(localStorage, ownerId, clientSubmissionId.current);
       } catch { /* Storage failure must not prevent referral submission. */ }
       const insertedReferral = await createReferralOnce(
-        supabase, referralPayload, clientSubmissionId.current, fromDeviceDraft
+        supabase, referralPayload, clientSubmissionId.current, fromDeviceDraft, current
       );
 
       // Referral is already persisted at this point. A failed optional
@@ -739,6 +787,7 @@ provisional_diagnosis: "",
         referralNumber,
         patientIdentifier: form.patient_identifier,
       });
+      savedPrint.current = savedReferral;
       setPrintDraft(savedReferral);
 
       if (!attachmentWarning) {
@@ -781,6 +830,7 @@ provisional_diagnosis: "",
 
       clientSubmissionId.current = crypto.randomUUID();
       setFromDeviceDraft(false);
+      for (const group of entry.current?.querySelectorAll("details.referral-extra") ?? []) group.open = false;
       setDiagnosisEntries([]);
       setDiagnosisDraft({
         status: "",
@@ -803,9 +853,24 @@ provisional_diagnosis: "",
 
       submissionInFlight.current = false;
       setLoading(false);
+      if (ticket && !retry) setTicket(null);
 
     }
   };
+
+  useEffect(() => {
+    if (!ticket) return;
+    const pause = () => {
+      setTicket(null);
+      setError("Automatic sending stopped. The draft changed, expired or became unavailable. Check the referral list before retrying.");
+    };
+    if (ticket.owner !== ownerId || ticket.facility !== referringFacilityId) {
+      pause();
+      return;
+    }
+    // Capture the reviewed form once. Loading updates must never restart the sender.
+    return monitorQueuedReferral(window, ticket, current => handleSubmit(null, current), pause);
+  }, [ticket, ownerId, referringFacilityId]);
 
   return (
     <div className="dashboard-card referral-form-card">
@@ -823,7 +888,7 @@ provisional_diagnosis: "",
           </h2>
 
           <p>
-            Create a secure referral to a receiving facility.
+            Fields marked * are required.
           </p>
 
         </div>
@@ -849,7 +914,7 @@ provisional_diagnosis: "",
       </div>
 
       {message && (
-        <div className="success-message referral-save-success">
+        <div className="success-message referral-save-success" role="status">
           <div>
             <strong>{message}</strong>
             {savedReferralInfo && (
@@ -865,7 +930,10 @@ provisional_diagnosis: "",
             <button
               type="button"
               className="secondary-button"
-              onClick={printReferralForm}
+              onClick={() => {
+                flushSync(() => setPrintDraft(savedPrint.current));
+                void printReferralForm();
+              }}
             >
               🖨 Print Saved Form
             </button>
@@ -874,14 +942,16 @@ provisional_diagnosis: "",
       )}
 
       {error && (
-        <div className="login-error">
+        <div className="login-error" role="alert">
           {error}
         </div>
       )}
 
-      <h2 className="draft-title">Offline referral · Save or print a draft, then submit when connected</h2>
-      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <EncryptedDraftPanel
-        ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading}
+      {import.meta.env.VITE_ENCRYPTED_DRAFTS_ENABLED !== "false" && <details className="referral-extra">
+        <summary>Offline referral · Save, restore or queue</summary>
+        <EncryptedDraftPanel
+        ownerId={ownerId} draftId={clientSubmissionId.current} disabled={loading || sealing || !!ticket}
+        prepareQueue={prepareQueue} finishQueue={finishQueue}
         getDraft={async () => ({
           form, clientSubmissionId: clientSubmissionId.current, diagnosisEntries,
           categories: selectedInvestigationCategories,
@@ -890,34 +960,42 @@ provisional_diagnosis: "",
         restoreDraft={async (data) => {
           const restored = await restoreDraftWithFiles(data, form);
           setForm(restored.form);
+          setDiagnosisDraft({status:"",category:"",diagnosis:""});
           setDiagnosisEntries(restored.diagnosisEntries);
+          for (const group of entry.current?.querySelectorAll("details.referral-extra") ?? []) group.open = true;
           setSelectedInvestigationCategories(restored.categories);
           setSelectedInvestigations(restored.investigations);
           clientSubmissionId.current = restored.clientSubmissionId;
           setFromDeviceDraft(true);
           setError(""); setMessage(""); setSavedReferralInfo(null); setPrintDraft(null);
         }}
-      />}
+      />
+      </details>}
 
-      <form className="clinical-entry" onSubmit={handleSubmit}>
+      {ticket && <section className="dashboard-card">
+        <p role="status">{loading ? "Sending referral. Awaiting confirmation…" : "Queued on this device. Delivery is unconfirmed. Connection checks retry automatically. Keep this form open. For urgent care, follow your facility’s offline procedure."}</p>
+        <button type="button" className="secondary-button" disabled={loading} onClick={() => {
+          setTicket(null);
+          setMessage("Automatic sending paused. Your encrypted draft remains on this device.");
+        }}>Pause automatic sending</button>
+      </section>}
+      <form ref={entry} inert={!!ticket || sealing || loading} className="clinical-entry" onSubmit={handleSubmit}>
 
         <h3>
           {t("patientInformation")}
         </h3>
 
-        <label>
-          Patient Identifier *
-        </label>
+        <label htmlFor="entry-patient_identifier">Patient Identifier *</label>
 
         <input
-          name="patient_identifier"
+          id="entry-patient_identifier" name="patient_identifier"
           value={form.patient_identifier}
           onChange={handleChange}
           placeholder="e.g. PT-001"
           required
         />
 
-        <div className="form-grid">
+        <div className="referral-pair">
 
           <div>
 
@@ -946,14 +1024,52 @@ provisional_diagnosis: "",
               </select>
             </div>
             <div className="form-help-text">
-              Use months for infants and young children; use years for older children and adults.
-              REFLINK stores the normalized value in months for consistent analytics.
+              Use months for infants and young children.
             </div>
             <div className="form-help-text age-normalized-preview">
               {form.patient_age_months !== ""
                 ? `Recorded as: ${formatPatientAge(normalizePatientAgeToMonths(form.patient_age_months, form.patient_age_unit))}`
                 : "Recorded age will appear here."}
             </div>
+
+          </div>
+
+          <div>
+
+            <label htmlFor="new-referral-patient_sex">Sex *</label>
+
+            <select
+              id="new-referral-patient_sex"
+                required
+                name="patient_sex"
+              value={form.patient_sex}
+              onChange={handleChange}
+            >
+
+              <option value="">
+                Select sex
+              </option>
+
+              <option value="male">
+                Male
+              </option>
+
+              <option value="female">
+                Female
+              </option>
+
+              <option value="other">
+                Other
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <details className="referral-extra">
+          <summary>Patient and caregiver contacts{[form.patient_phone, form.patient_address, form.relative_name, form.relative_relationship, form.relative_phone].some(Boolean) && " · Added"}</summary>
             <div className="form-group">
   <label htmlFor="patient_phone">
     Patient Phone Number
@@ -1039,83 +1155,128 @@ provisional_diagnosis: "",
   </div>
 </div>
 
-          </div>
+        </details>
 
+        <h3>{t("referralInformation")}</h3>
+        <div className="referral-pair">
           <div>
-
-            <label htmlFor="new-referral-patient_sex">Sex *</label>
+            <label htmlFor="entry-urgency">Urgency *</label>
 
             <select
-              id="new-referral-patient_sex"
-                required
-                name="patient_sex"
-              value={form.patient_sex}
+              id="entry-urgency" name="urgency"
+              value={form.urgency}
               onChange={handleChange}
+              required
             >
 
-              <option value="">
-                Select sex
+              <option value="routine">
+                Routine
               </option>
 
-              <option value="male">
-                Male
+              <option value="urgent">
+                Urgent
               </option>
 
-              <option value="female">
-                Female
-              </option>
-
-              <option value="other">
-                Other
+              <option value="emergency">
+                Emergency
               </option>
 
             </select>
-
           </div>
+          <div>
+            <label htmlFor="entry-receiving_facility_id">Receiving Facility *</label>
 
+            <select
+              id="entry-receiving_facility_id" name="receiving_facility_id"
+              value={form.receiving_facility_id}
+              onChange={handleChange}
+              required
+            >
+
+              <option value="">
+                Select receiving facility
+              </option>
+
+              {facilityDirectory(facilities).map(facility => (
+                <option key={facility.id || [facility.state,facility.lga,facility.ward,facility.name].join("|")}
+                  value={facility.id || ""} disabled={!facility.id}>
+                  {[facility.state, facility.lga, facility.ward, facility.name, facility.facility_type].filter(Boolean).join(" · ")}
+                  {!facility.id && " — unavailable for referral"}
+                </option>
+              ))}
+
+            </select>
+          </div>
         </div>
 
         <h3>
           {t("clinicalInformation")}
         </h3>
 
-        <label htmlFor="new-referral-chief_complaint">Chief Complaint *</label>
+        <div className="referral-pair">
+          <div>
+            <label htmlFor="new-referral-chief_complaint">Chief Complaint *</label>
+
+            <textarea
+              id="new-referral-chief_complaint"
+                    required
+                    name="chief_complaint"
+              value={form.chief_complaint}
+              onChange={handleChange}
+              placeholder="Main presenting complaint"
+            />
+          </div>
+          <div>
+            <label htmlFor="entry-referral_reason">Reason for Referral</label>
+
+            <textarea
+              id="entry-referral_reason" name="referral_reason"
+              value={form.referral_reason}
+              onChange={handleChange}
+              placeholder="Why is the patient being referred?"
+            />
+          </div>
+        </div>
+        <div className="referral-pair">
+          <div>
+            <label htmlFor="new-referral-physical_findings">Physical Findings {form.urgency === "emergency" && "*"}</label>
+
+            <textarea
+              id="new-referral-physical_findings"
+                    required={form.urgency === "emergency"}
+                    name="physical_findings"
+              value={form.physical_findings}
+              onChange={handleChange}
+              placeholder="Relevant examination findings"
+            />
+          </div>
+          <div>
+            <label htmlFor="entry-treatment_given">Treatment Given</label>
+
+            <textarea
+              id="entry-treatment_given" name="treatment_given"
+              value={form.treatment_given}
+              onChange={handleChange}
+              placeholder="Treatment already provided"
+            />
+          </div>
+        </div>
+        <label htmlFor="entry-clinical_summary">Clinical Summary</label>
 
         <textarea
-          id="new-referral-chief_complaint"
-                required
-                name="chief_complaint"
-          value={form.chief_complaint}
-          onChange={handleChange}
-          placeholder="Main presenting complaint"
-        />
-
-        <label>
-          Clinical Summary
-        </label>
-
-        <textarea
-          name="clinical_summary"
+          id="entry-clinical_summary" name="clinical_summary"
           value={form.clinical_summary}
           onChange={handleChange}
           placeholder="Brief clinical history and relevant information"
         />
 
-        <label htmlFor="new-referral-physical_findings">Physical Findings {form.urgency === "emergency" && "*"}</label>
 
-        <textarea
-          id="new-referral-physical_findings"
-                required={form.urgency === "emergency"}
-                name="physical_findings"
-          value={form.physical_findings}
-          onChange={handleChange}
-          placeholder="Relevant examination findings"
-        />
-
+        <details className="referral-extra">
+          <summary>Diagnoses{diagnosisEntries.length > 0 && " · " + diagnosisEntries.length + " added"}{Object.values(diagnosisDraft).some(Boolean) && " · Unfinished entry"}</summary>
       <div className="form-section clinical-selection-section">
         <div className="section-heading-inline">
           <div>
-            <h4>Diagnosis</h4>
+
             <p>
               Add as many suspected, provisional or confirmed diagnoses as clinically appropriate.
               Each diagnosis keeps its own status and category.
@@ -1255,10 +1416,14 @@ provisional_diagnosis: "",
         )}
       </div>
 
+
+        </details>
+        <details className="referral-extra">
+          <summary>Investigations and result attachments{selectedInvestigations.length > 0 && " · " + selectedInvestigations.length + " selected"}{selectedInvestigations.some(item => item.result_file) && " · Files added"}</summary>
       <div className="form-section clinical-selection-section">
         <div className="section-heading-inline">
           <div>
-            <h4>Investigations</h4>
+
             <p>
               Select a category, then a test. Attach its result below the test list. Online submission accepts PDF, JPG, PNG, WebP, TXT or CSV up to 10 MB per test. Encrypted drafts allow 64 KiB total.
             </p>
@@ -1373,82 +1538,8 @@ provisional_diagnosis: "",
         )}
       </div>
 
-        <label>
-          Treatment Given
-        </label>
 
-        <textarea
-          name="treatment_given"
-          value={form.treatment_given}
-          onChange={handleChange}
-          placeholder="Treatment already provided"
-        />
-
-        <h3>
-          {t("referralInformation")}
-        </h3>
-
-        <label>
-          Reason for Referral
-        </label>
-
-        <textarea
-          name="referral_reason"
-          value={form.referral_reason}
-          onChange={handleChange}
-          placeholder="Why is the patient being referred?"
-        />
-
-        <label>
-          Urgency *
-        </label>
-
-        <select
-          name="urgency"
-          value={form.urgency}
-          onChange={handleChange}
-          required
-        >
-
-          <option value="routine">
-            Routine
-          </option>
-
-          <option value="urgent">
-            Urgent
-          </option>
-
-          <option value="emergency">
-            Emergency
-          </option>
-
-        </select>
-
-        <label>
-          Receiving Facility *
-        </label>
-
-        <select
-          name="receiving_facility_id"
-          value={form.receiving_facility_id}
-          onChange={handleChange}
-          required
-        >
-
-          <option value="">
-            Select receiving facility
-          </option>
-
-          {facilityDirectory(facilities).map(facility => (
-            <option key={facility.id || [facility.state,facility.lga,facility.ward,facility.name].join("|")}
-              value={facility.id || ""} disabled={!facility.id}>
-              {[facility.state, facility.lga, facility.ward, facility.name, facility.facility_type].filter(Boolean).join(" · ")}
-              {!facility.id && " — unavailable for referral"}
-            </option>
-          ))}
-
-        </select>
-
+        </details>
         <button
           type="submit"
           className="primary-button full-width"
@@ -1464,7 +1555,7 @@ provisional_diagnosis: "",
       {printDraft && (
         <PrintReferralSheet
           referral={printDraft}
-          copyLabel="DRAFT REFERRAL"
+          copyLabel={printDraft.status === "draft" ? "DRAFT REFERRAL" : "REFERRING FACILITY COPY"}
         />
       )}
 

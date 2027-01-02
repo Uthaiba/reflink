@@ -23,8 +23,8 @@ export default function PublicHealthIntelligence() {
     if (!report || !live || loading) return;
     const id = requestId.current;
     let pending = false;
-    const timer = setInterval(async () => {
-      if (document.hidden || pending) return;
+    const refresh = async () => {
+      if (document.hidden || !navigator.onLine || pending) return;
       pending = true;
       try {
         const next = await loadPublicHealthReport(supabase,month);
@@ -32,8 +32,16 @@ export default function PublicHealthIntelligence() {
       } catch {
         if (id === requestId.current) { setReport(null); setError("Refresh failed. Generate the report again."); }
       } finally { pending = false; }
-    },60000);
-    return () => {clearInterval(timer); if (requestId.current === id) requestId.current++;};
+    };
+    const timer = setInterval(refresh,60000);
+    window.addEventListener("online",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online",refresh);
+      document.removeEventListener("visibilitychange",refresh);
+      if (requestId.current === id) requestId.current++;
+    };
   },[report,month,live,loading]);
   const load = async (event) => {
     event.preventDefault();
@@ -88,7 +96,7 @@ export default function PublicHealthIntelligence() {
     {!report && !error && !loading && <p>Select a calendar month to retrieve the approved aggregate reports.</p>}
     {report && <>
       <p role="status">Reporting period {report.period.start} to {report.period.end}. Retrieved {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(report.generatedAt))} (Lagos). Current or future months may be incomplete.</p>
-      <label><input type="checkbox" checked={live} onChange={event=>setLive(event.target.checked)}/> Refresh every minute while visible</label>
+      <label className="refresh-choice"><input type="checkbox" checked={live} onChange={event=>setLive(event.target.checked)}/> Refresh every minute while visible</label>
       <ReferralFigures key={report.generatedAt} report={report} month={month}/>
       <label htmlFor="rphi-dataset">Report to explore</label>
       <select id="rphi-dataset" className="rphi-dataset" value={datasetKey}

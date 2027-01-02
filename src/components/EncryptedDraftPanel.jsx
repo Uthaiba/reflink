@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { decryptDraft, encryptDraft, listDeviceDrafts, storeDeviceDraft } from "../lib/encryptedDrafts.js";
 
-export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restoreDraft, disabled }) {
+export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restoreDraft, disabled, prepareQueue, finishQueue }) {
   const [passphrase,setPassphrase]=useState("");
   const [selected,setSelected]=useState("");
   const [busy,setBusy]=useState(false);
@@ -14,7 +14,18 @@ export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restor
     if(busy||disabled||!ownerId)return;
     setBusy(true);setError("");setMessage("");
     try{
-      if(action==="save"){
+      if(action==="queue"){
+        if (!prepareQueue()) return;
+        try {
+          const encrypted = await encryptDraft(ownerId,draftId,await getDraft(),passphrase);
+          const savedSlot = storeDeviceDraft(localStorage,ownerId,encrypted);
+          setSelected(savedSlot);
+          finishQueue({slot:savedSlot, raw:JSON.stringify(encrypted), expiresAt:encrypted.expiresAt});
+        } catch (failure) {
+          finishQueue(null);
+          throw failure;
+        }
+      }else if(action==="save"){
         const encrypted=await encryptDraft(ownerId,draftId,await getDraft(),passphrase);
         setSelected(storeDeviceDraft(localStorage,ownerId,encrypted));
         setMessage("Encrypted draft saved on this device for up to 24 hours. It has not been submitted. Keep original documents.");
@@ -50,9 +61,11 @@ export default function EncryptedDraftPanel({ ownerId, draftId, getDraft, restor
       disabled={busy||disabled} onChange={(event)=>setPassphrase(event.target.value)} />
     <div className="dashboard-actions">
       <button type="button" className="secondary-button" disabled={busy||disabled||passphrase.length<12} onClick={()=>perform("save")}>Save encrypted draft</button>
+      {prepareQueue && <button type="button" className="primary-button" disabled={busy||disabled||passphrase.length<12} onClick={()=>perform("queue")}>Queue for automatic sending</button>}
       <button type="button" className="secondary-button" disabled={busy||disabled||passphrase.length<12||!slot} onClick={()=>perform("restore")}>Restore draft</button>
       <button type="button" className="secondary-button" disabled={busy||disabled||!slot} onClick={()=>perform("delete")}>Delete device draft</button>
     </div>
+    {prepareQueue && <p>Queue only after reviewing the completed form. It sends when online while this form stays open. After leaving or restarting, unlock and review the draft, then queue again or submit manually.</p>}
     {message&&<p role="status">{message}</p>}
     {error&&<p role="alert">{error}</p>}
   </section>;

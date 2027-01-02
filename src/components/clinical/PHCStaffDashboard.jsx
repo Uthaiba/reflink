@@ -199,6 +199,12 @@ export default function PHCStaffDashboard({ onNewReferral }) {
       }
 
       setReferrals(data || []);
+      // Refresh the open handoff from the facility-scoped read, never the event payload.
+      setSelectedReferral(previous => {
+        if (!previous || previous.status !== "discharged") return previous;
+        const match = data?.find(row => row.id === previous.id && row.status === "completed");
+        return match ?? previous;
+      });
     } catch (err) {
       console.error(
         "PHC DASHBOARD ERROR:",
@@ -383,6 +389,19 @@ export default function PHCStaffDashboard({ onNewReferral }) {
   /* =========================================================
      OPEN REFERRAL
      ========================================================= */
+
+  useEffect(() => {
+    if (selectedReferral?.status !== "discharged") return;
+    const resume = () => {
+      if (!document.hidden && navigator.onLine) void loadMyReferrals();
+    };
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [selectedReferral?.id, selectedReferral?.status]);
 
   const openReferral = (referral) => {
     setSelectedReferral(referral);
@@ -893,6 +912,9 @@ export default function PHCStaffDashboard({ onNewReferral }) {
               </div>
             </div>
 
+            {["discharged", "completed"].includes(selectedReferral.status) && <HospitalFeedback key={"feedback-" + selectedReferral.id} referral={selectedReferral} />}
+            {["discharged", "completed"].includes(selectedReferral.status) && <PhcFollowUp key={"contact-" + selectedReferral.id} referralId={selectedReferral.id} dischargedAt={selectedReferral.discharged_at} />}
+
             <ReferralTimeline referral={selectedReferral} />
 
             <hr />
@@ -1108,8 +1130,6 @@ export default function PHCStaffDashboard({ onNewReferral }) {
 
             <hr />
 
-            {["discharged", "completed"].includes(selectedReferral.status) && <HospitalFeedback key={selectedReferral.id} referral={selectedReferral} />}
-            {["discharged", "completed"].includes(selectedReferral.status) && <PhcFollowUp key={selectedReferral.id} referralId={selectedReferral.id} dischargedAt={selectedReferral.discharged_at} />}
             {/* BACK */}
 
             <button

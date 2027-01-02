@@ -218,7 +218,7 @@ export function normalizeInvestigationRecord(item) {
     category: item?.category || "",
     investigation: item?.investigation || item?.name || "Investigation",
     result_status: item?.result_status || "pending",
-    result_value: item?.result_value || "",
+    result_value: item?.result_value ?? "",
     result_unit: item?.result_unit || "",
     reference_range: item?.reference_range || "",
     interpretation: item?.interpretation || "",
@@ -331,11 +331,11 @@ export function PrintReferralSheet({
     normalizeInvestigationRecord
   );
 
+  const draft = copyLabel === "DRAFT REFERRAL";
   const hasReceivingUpdate = Boolean(
     referral?.assessment_findings ||
+      referral?.assessment_completed_at ||
       referral?.final_diagnosis ||
-      referral?.diagnosis_category ||
-      referral?.diagnosis_status ||
       referral?.treatment_provided ||
       referral?.procedures_performed ||
       referral?.clinical_feedback ||
@@ -359,64 +359,27 @@ export function PrintReferralSheet({
     "Not recorded";
 
   return createPortal(
-    <div className="printable-referral-sheet">
-
-      {/* =====================================================
-          DOCUMENT HEADER
-      ===================================================== */}
-      <header className="print-document-header">
-
-        <div className="print-brand-block">
-          <div>
-            <img className="official-document-logo" src="/reflink-logo.png" alt="REFLINK" width="192" height="64" />
-            <h1>Patient Referral Form</h1>
-
-            <p>
-              Secure inter-facility referral • {copyLabel}
-            </p>
-          </div>
-        </div>
-
-        <div className="print-referral-meta">
-          <span>REFLINK ID</span>
-
-          <strong>{referralId}</strong>
-
-          <small>
-            Created:{" "}
-            {formatReferralDateTime(referral?.created_at)}
-          </small>
-        </div>
-
+    <div className="printable-referral-sheet paper-form">
+      <div className="paper-watermark" aria-hidden="true"><span>REFLINK</span></div>
+      <header className="paper-heading">
+        <img className="official-document-logo" src="/reflink-logo.png" alt="REFLINK" width="192" height="64" />
+        <h1>Patient Referral Form</h1>
+        <div>{copyLabel}{!draft && <><br/><strong>{referralId}</strong></>}</div>
       </header>
-
-
-      {/* =====================================================
-          STATUS BAR
-      ===================================================== */}
-      <section className="print-status-bar">
-
-        <div>
-          <span>REFERRAL STATUS</span>
-          <strong>
-            {getStatusLabel(referral?.status)}
-          </strong>
+      <div className="paper-meta">
+        <div><b>Date</b> {formatReferralDateTime(referral?.created_at)}</div>
+        <div><b>Urgency</b> {formatClinicalLabel(referral?.urgency)}</div>
+        <div><b>Status</b> {draft ? "Not submitted" : getStatusLabel(referral?.status)}</div>
+      </div>
+      {[
+        ["Referral to", receivingFacility, referral?.receiving_facility],
+        ["Referring from", referringFacility, referral?.referring_facility]
+      ].map(([label, name, facility]) => (
+        <div className="paper-facility" key={label}>
+          <b>{label}</b>
+          <div>{[name, facility?.lga, facility?.state].filter(Boolean).join(", ")}</div>
         </div>
-
-        <div>
-          <span>URGENCY</span>
-          <strong>
-            {formatClinicalLabel(referral?.urgency)}
-          </strong>
-        </div>
-
-        <div>
-          <span>DOCUMENT TYPE</span>
-          <strong>{copyLabel}</strong>
-        </div>
-
-      </section>
-
+      ))}
 
       {/* =====================================================
           PATIENT INFORMATION
@@ -437,9 +400,7 @@ export function PrintReferralSheet({
           <div>
             <span>Age</span>
             <strong>
-              {formatPatientAge(
-                referral?.patient_age_months
-              )}
+              {referral?.patient_age_months == null || referral.patient_age_months === "" ? "Not recorded" : formatPatientAge(referral.patient_age_months)}
             </strong>
           </div>
 
@@ -519,74 +480,6 @@ export function PrintReferralSheet({
 
 
       {/* =====================================================
-          REFERRAL PATHWAY
-      ===================================================== */}
-      <section className="print-section">
-
-        <div className="print-section-title">
-          <h2>Referral Pathway</h2>
-        </div>
-
-        <div className="referral-pathway">
-
-          <div className="facility-card">
-            <span>FROM — REFERRING FACILITY</span>
-
-            <strong>{referringFacility}</strong>
-
-            {referral?.referring_facility?.lga && (
-              <small>
-                {referral.referring_facility.lga}
-                {referral.referring_facility.state
-                  ? `, ${referral.referring_facility.state}`
-                  : ""}
-              </small>
-            )}
-          </div>
-
-          <div className="pathway-arrow">
-            →
-          </div>
-
-          <div className="facility-card">
-            <span>TO — RECEIVING FACILITY</span>
-
-            <strong>{receivingFacility}</strong>
-
-            {referral?.receiving_facility?.lga && (
-              <small>
-                {referral.receiving_facility.lga}
-                {referral.receiving_facility.state
-                  ? `, ${referral.receiving_facility.state}`
-                  : ""}
-              </small>
-            )}
-          </div>
-
-        </div>
-
-        <div className="print-grid referral-date-grid">
-
-          <div>
-            <span>Referral Date</span>
-            <strong>
-              {formatReferralDateTime(
-                referral?.created_at
-              )}
-            </strong>
-          </div>
-
-          <div>
-            <span>Referral Number</span>
-            <strong>{referralId}</strong>
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =====================================================
           CLINICAL PRESENTATION
       ===================================================== */}
       <section className="print-section">
@@ -644,7 +537,7 @@ export function PrintReferralSheet({
         </div>
 
         <div className="print-narrative-card">
-          <span>Treatment / Interventions</span>
+          
 
           <p>
             {referral?.treatment_given ||
@@ -765,9 +658,12 @@ export function PrintReferralSheet({
                   </td>
 
                   <td>
-                    {getInvestigationResultLabel(
-                      item.result_status
-                    )}
+                    {getInvestigationResultLabel(item.result_status)}
+                    {[[String(item.result_value), item.result_unit].filter(Boolean).join(" "),
+                      item.reference_range && "Reference range " + item.reference_range,
+                      item.interpretation, item.result_notes,
+                      item.result_file_path && "Document on digital record"
+                    ].filter(Boolean).map((detail, i) => <div key={i}>{detail}</div>)}
                   </td>
 
                 </tr>
@@ -790,11 +686,37 @@ export function PrintReferralSheet({
 
 
       {/* =====================================================
+          SIGNATURES
+      ===================================================== */}
+      <section className="print-signature-section">
+
+        <div className="signature-block">
+          <span>Referring Health Worker</span>
+          <div className="signature-line" />
+          <small>Name, signature and date</small>
+        </div>
+
+        <div className="signature-block">
+          <span>Receiving Health Worker</span>
+          <div className="signature-line" />
+          <small>Name, signature and date</small>
+        </div>
+
+        <div className="signature-block stamp-signature">
+          <span>Facility Stamp</span>
+          <div className="stamp-box" />
+        </div>
+
+      </section>
+
+
+      {/* =====================================================
           RECEIVING FACILITY UPDATE
       ===================================================== */}
       {hasReceivingUpdate && (
 
         <section className="print-section receiving-update-section">
+          <div className="paper-continuation"><b>Patient Referral Form</b> · {patientIdentifier} · {referralId}</div>
 
           <div className="print-section-title">
             <h2>Receiving Facility Update</h2>
@@ -902,7 +824,7 @@ export function PrintReferralSheet({
       {/* =====================================================
           REFERRAL CONTINUITY
       ===================================================== */}
-      <section className="print-section">
+      {!draft && <section className="print-section paper-journey">
 
         <div className="print-section-title">
           <h2>Referral Continuity</h2>
@@ -915,57 +837,14 @@ export function PrintReferralSheet({
           ))}</tbody>
         </table>
 
-      </section>
-
-
-      {/* =====================================================
-          SIGNATURES
-      ===================================================== */}
-      <section className="print-signature-section">
-
-        <div className="signature-block">
-          <span>Referring Health Worker</span>
-          <div className="signature-line" />
-          <small>Signature / Date</small>
-        </div>
-
-        <div className="signature-block">
-          <span>Receiving Health Worker</span>
-          <div className="signature-line" />
-          <small>Signature / Date</small>
-        </div>
-
-        <div className="signature-block stamp-signature">
-          <span>Facility Stamp</span>
-          <div className="stamp-box" />
-          <small>Official facility stamp</small>
-        </div>
-
-      </section>
+      </section>}
 
 
       {/* =====================================================
           DOCUMENT FOOTER
       ===================================================== */}
       <footer className="print-document-footer">
-
-        <div>
-          <strong>REFLINK</strong>
-          <span>
-            Digital referral for continuity of care
-          </span>
-        </div>
-
-        <div>
-          <span>REFLINK ID:</span>
-          <strong>{referralId}</strong>
-        </div>
-
-        <p>
-          Keep this paper copy with the patient
-          referral record. Confidential clinical
-          information — handle appropriately.
-        </p>
+        <b>{referralId}</b> · Confidential. Keep this copy with the referral record.
 
       </footer>
 

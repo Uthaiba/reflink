@@ -80,6 +80,7 @@ function AdminDashboard({
      ======================================================= */
 
   const [referrals, setReferrals] = useState([]);
+  const [referralLoadFailed, setReferralLoadFailed] = useState(false);
   const [referralsLoading, setReferralsLoading] =
     useState(false);
 
@@ -213,6 +214,7 @@ function AdminDashboard({
 
   const loadReferrals = async () => {
     setReferralsLoading(true);
+    setReferralLoadFailed(false);
     setError("");
 
     try {
@@ -310,6 +312,7 @@ function AdminDashboard({
           "Unable to load referrals."
       );
 
+      setReferralLoadFailed(true);
       setReferrals([]);
     } finally {
       setReferralsLoading(false);
@@ -2640,8 +2643,11 @@ function AdminDashboard({
   const adminAcknowledgementRate = referrals.length
     ? (adminAcknowledged.length / referrals.length) * 100
     : null;
-  const adminLastUpdated = new Date();
-  const adminSystemStatus = error ? "Attention required" : (facilitiesLoading || usersLoading || referralsLoading ? "Updating" : "Operational");
+  const hasVisibleReferrals = !referralsLoading && !referralLoadFailed && referrals.length > 0;
+  const referralSummary = referralsLoading ? "Loading referrals…" : referralLoadFailed
+    ? "Unable to load referrals. Refresh to try again."
+    : "No referrals are visible to this account.";
+  const adminSystemStatus = error || referralLoadFailed ? "Attention required" : (facilitiesLoading || usersLoading || referralsLoading ? "Updating" : "Loaded");
 
   return (
     <div className="admin-modern-shell">
@@ -2722,7 +2728,7 @@ function AdminDashboard({
             <button type="submit" className="secondary-button">Search</button>
           </form>
           <div className="admin-topbar-actions">
-            <span className={`admin-live-status ${adminSystemStatus === "Operational" ? "is-ok" : "is-attention"}`}><i /> {adminSystemStatus}</span>
+            <span className={`admin-live-status ${adminSystemStatus === "Loaded" ? "is-ok" : "is-attention"}`}><i /> {adminSystemStatus}</span>
             <button type="button" className="admin-icon-button" title="Refresh dashboard" onClick={() => { loadFacilities(); loadUsers(); loadReferrals(); }}>↻</button>
 
           </div>
@@ -2741,8 +2747,8 @@ function AdminDashboard({
         <div className="admin-modern-main">
           <div className="admin-modern-heading">
             <div>
-              <h2>Referral network overview</h2>
-              <p>Review active referrals, facility participation and records that need attention.</p>
+              <h2>Administration overview</h2>
+              <p>Referral figures cover only records visible to your account.</p>
             </div>
             <button type="button" className="primary-button admin-primary-action" onClick={() => setView("facilities")}>
               Manage facilities
@@ -2752,14 +2758,14 @@ function AdminDashboard({
           <div className="admin-kpi-grid">
             <button type="button" className="admin-kpi-card kpi-blue" onClick={() => setView("referrals")}>
               <div className="admin-kpi-icon">↗</div>
-              <span>Total Referrals</span>
-              <strong>{referrals.length.toLocaleString()}</strong>
-              <small>All recorded referral episodes</small>
+              <span>Visible Referrals</span>
+              <strong>{hasVisibleReferrals ? referrals.length.toLocaleString() : "—"}</strong>
+              <small>Within your access</small>
             </button>
             <button type="button" className="admin-kpi-card kpi-purple" onClick={() => setView("active-referrals")}>
               <div className="admin-kpi-icon">◔</div>
               <span>Active Referrals</span>
-              <strong>{adminActiveReferrals.length.toLocaleString()}</strong>
+              <strong>{hasVisibleReferrals ? adminActiveReferrals.length.toLocaleString() : "—"}</strong>
               <small>Currently requiring follow-up</small>
             </button>
             <button type="button" className="admin-kpi-card kpi-teal" onClick={() => setView("facilities")}>
@@ -2771,7 +2777,7 @@ function AdminDashboard({
             <button type="button" className="admin-kpi-card kpi-green" onClick={() => setView("referrals")}>
               <div className="admin-kpi-icon">✓</div>
               <span>Closed Episodes</span>
-              <strong>{adminClosedReferrals.length.toLocaleString()}</strong>
+              <strong>{hasVisibleReferrals ? adminClosedReferrals.length.toLocaleString() : "—"}</strong>
               <small>Completed or discharged</small>
             </button>
             <button type="button" className="admin-kpi-card kpi-amber" onClick={() => setView("users")}>
@@ -2783,16 +2789,24 @@ function AdminDashboard({
             <button type="button" className="admin-kpi-card kpi-red" onClick={() => setView("analysis")}>
               <div className="admin-kpi-icon">!</div>
               <span>Quality Flags</span>
-              <strong>{adminQualityIssues.toLocaleString()}</strong>
+              <strong>{hasVisibleReferrals ? adminQualityIssues.toLocaleString() : "—"}</strong>
               <small>Records requiring review</small>
             </button>
           </div>
 
+          {!hasVisibleReferrals ? (
+            <section className="admin-scope-note" aria-label="Referral visibility">
+              <strong role="status">{referralSummary}</strong>
+              <p>Network activity and data quality cannot be assessed from this view.</p>
+              <button type="button" className="secondary-button" onClick={() => setView("public-health")}>View aggregate reports</button>
+            </section>
+          ) : (
+          <>
           <div className="admin-executive-strip" role="status" aria-label="Operational summary">
             <div className="admin-executive-copy">
               <span className="eyebrow">OPERATIONAL SUMMARY</span>
               <strong>{adminActiveReferrals.length ? `${adminActiveReferrals.length} referral${adminActiveReferrals.length === 1 ? " is" : "s are"} currently active` : "No active referrals requiring follow-up"}</strong>
-              <p>Live operational view from the connected referral dataset. Summary identifiers are privacy-masked.</p>
+              <p>Only visible referrals are included. Patient identifiers are masked.</p>
             </div>
             <div className="admin-executive-metrics">
               <div><span>Acknowledgement</span><strong>{adminAcknowledgementRate === null ? "—" : `${adminAcknowledgementRate.toFixed(1)}%`}</strong></div>
@@ -2891,6 +2905,8 @@ function AdminDashboard({
             </div>
           </div>
 
+          </>
+          )}
           <div className="admin-bottom-grid">
             <div className="admin-table-card">
               <div className="admin-card-heading">
@@ -2919,7 +2935,7 @@ function AdminDashboard({
                   </table>
                 </div>
               ) : (
-                <div className="admin-empty-dashboard">No referral activity is available in the current scope.</div>
+                <div className="admin-empty-dashboard">{referralSummary}</div>
               )}
             </div>
 
@@ -2940,14 +2956,8 @@ function AdminDashboard({
             </div>
           </div>
 
-          <div className="admin-security-strip">
-            <div><span className="eyebrow">SECURITY & PRIVACY</span><strong>Administrative safeguards</strong><p>Authenticated access is role-gated. Patient identifiers are masked in the executive dashboard. Database row-level security should remain enforced in Supabase for production deployment.</p></div>
-            <div className="admin-security-items"><span>✓ Authenticated session</span><span>✓ Role-aware access</span><span>✓ Privacy-masked summary</span><span>! Verify database RLS</span></div>
-          </div>
-
           <div className="admin-modern-footer-note">
-            <span><i /> Data refreshes from the connected REFLINK database.</span>
-            <span>Privacy-aware administrative workspace · v2.0 · Updated {adminLastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+            <span>Patient identifiers are masked in the referral summary.</span>
           </div>
         </div>
       </section>

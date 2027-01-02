@@ -46,3 +46,15 @@
   cursor: pointer;
 }
 .continuity-panel button:disabled { opacity: .65; }
+@media screen {
+  .continuity-panel :is(dd, li, .contact-action) { white-space: pre-wrap; }
+  .continuity-panel .contact-action {
+    padding: .75rem;
+    color: #123e39;
+    background: #ecf6f4;
+    border-inline-start: 3px solid #086653;
+  }
+  .continuity-panel .contact-action strong { display: block; }
+  .continuity-panel button { min-height: 44px; white-space: normal; }
+  .continuity-panel [role="alert"] { color: #8c2424; }
+}
