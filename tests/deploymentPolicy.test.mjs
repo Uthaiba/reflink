@@ -25,3 +25,10 @@ test('production stays isolated and local builds remain available', () => {
   assert.ok(!deploymentPolicy({...main,VITE_SUPABASE_URL:'https://uwwzbljufqbzkjflpnll.supabase.co'}).includes('rcskuzmvyugbanygizri.supabase.co'))
   assert.equal(deploymentPolicy({}),null)
 })
+
+test('v2.4 pilot branches cannot inherit the production backend', () => {
+  const pilot = {...preview, VERCEL_GIT_COMMIT_REF:'v2.4/offline-reconnect'}
+  assert.match(deploymentPolicy(pilot), /rcskuzmvyugbanygizri/)
+  assert.throws(() => deploymentPolicy({...pilot,VITE_SUPABASE_URL:'https://uwwzbljufqbzkjflpnll.supabase.co'}))
+  assert.throws(() => deploymentPolicy({...pilot,VERCEL_ENV:'production'}))
+})
