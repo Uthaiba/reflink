@@ -31,6 +31,20 @@ createRoot(document.getElementById('root')).render(React.createElement('main', {
   React.createElement(HospitalFeedback, {referral:{id:'synthetic',status:'discharged'},onComplete:()=>{}}),
   React.createElement(PhcFollowUp, {referralId:'synthetic'})));
 </script></body></html>`;
+const adminHarness = harness.slice(0,harness.indexOf("import AggregateChart")) + `
+import AdminDashboard from '/src/components/dashboards/AdminDashboard.jsx';
+import '/src/index.css';
+import '/src/App.css';
+import '/src/reflink-theme-professional.css';
+import '/src/admin-dashboard-modern.css';
+import '/src/reflink-clinical-accessibility.css';
+import '/src/referral-print.css';
+import '/src/reflink-logo.css';
+import '/src/workspace-ui.css';
+import '/src/clinical-layout.css';
+createRoot(document.getElementById('root')).render(React.createElement('div',{className:'app-v24'},
+  React.createElement(AdminDashboard,{profile:{id:'admin-fixture',role:'administrator'}})));
+</script></body></html>`;
 const reportHarness = mobileHarness.slice(0,mobileHarness.indexOf("createRoot(document")) + `
 import PublicHealthIntelligence from '/src/components/dashboards/PublicHealthIntelligence.jsx';
 import {supabase} from '/src/lib/supabase.js';
@@ -43,6 +57,10 @@ const development = await createServer({ define: {
   'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://reflink-synthetic.invalid'),
   'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('synthetic-public-client'),
 }, server: { host: "127.0.0.1", port: 4180, strictPort: true }, plugins: [{ name: "synthetic-browser-harness", configureServer(server) {
+  server.middlewares.use("/__admin-scope", async (_request,response)=>{
+    response.setHeader("Content-Type","text/html");
+    response.end(await server.transformIndexHtml("/__admin-scope",adminHarness));
+  });
   server.middlewares.use("/__monthly", async (_request,response)=>{
     response.setHeader("Content-Type","text/html");
     response.end(await server.transformIndexHtml("/__monthly",reportHarness));
@@ -184,6 +202,31 @@ try {
   await page.unroute("**/rest/v1/counter_referrals?**");
   await page.unroute("**/rest/v1/rpc/submit_counter_referral");
   console.log("browser_continuity_handoff_read_recovery_and_contact_retry: passed");
+
+  const adminPage=await context.newPage();
+  adminPage.setDefaultTimeout(8000);
+  let failLoad=false;
+  await adminPage.route("**/rest/v1/**",route=>failLoad && route.request().url().includes("/referrals?")
+    ? route.fulfill({status:403,json:{message:"Synthetic load failure"}}) : route.fulfill({json:[]}));
+  await adminPage.goto("http://127.0.0.1:4180/__admin-scope");
+  const scope=adminPage.locator(".admin-scope-note");
+  await scope.getByText(/No referrals are visible/).waitFor();
+  assert.equal(await adminPage.locator(".admin-executive-strip,.admin-bar-chart").count(),0);
+  for(const width of [320,390,768,1366]){
+    await adminPage.setViewportSize({width,height:800});
+    assert.ok(await adminPage.locator(".admin-modern-topbar").evaluate(bar=>{
+      const box=bar.getBoundingClientRect();
+      return [...bar.querySelectorAll("input,select,button")].every(control=>{
+        const b=control.getBoundingClientRect();
+        return b.width>0 && b.top>=box.top-1 && b.bottom<=box.bottom+1 && b.left>=-1 && b.right<=innerWidth+1;
+      });
+    }),"Admin toolbar at "+width);
+  }
+  failLoad=true;
+  await adminPage.getByTitle("Refresh dashboard").click();
+  await scope.getByText(/Unable to load referrals/).waitFor();
+  await adminPage.close();
+  console.log("browser_admin_scoped_dashboard: passed");
 
   const reportPage=await context.newPage();
   reportPage.setDefaultTimeout(8000);

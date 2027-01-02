@@ -460,3 +460,26 @@
   #root .app-v24 .report-figures { grid-template-columns:minmax(0,1fr); gap:12px; }
   #root .app-v24 .report-figures article { padding:12px; }
 }
+
+@media screen {
+  #root .app-v24 .admin-modern-topbar {
+    display:flex !important; flex-wrap:wrap; align-items:center;
+    height:auto !important; gap:12px; position:static !important;
+  }
+  #root .app-v24 .admin-modern-search {
+    display:grid !important; grid-template-columns:auto minmax(0,1fr) auto;
+    width:min(100%, 36rem) !important; flex:1 1 30rem; box-sizing:border-box;
+  }
+  #root .app-v24 .admin-modern-search :is(input,select,button) {
+    width:100% !important; min-width:0 !important; box-sizing:border-box;
+    min-height:44px; font-size:1rem !important;
+  }
+  #root .app-v24 .admin-scope-note {
+    background:white; padding:20px; border:1px solid var(--rl-line);
+    border-radius:8px; margin:16px 0; color:#173741;
+  }
+  #root .app-v24 .admin-scope-note p { margin:6px 0 14px; }
+}
+@media screen and (max-width:640px) {
+  #root .app-v24 .admin-modern-search { grid-template-columns:minmax(0,1fr); }
+}
