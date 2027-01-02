@@ -4,7 +4,7 @@ import { useLanguage } from "../../lib/i18n.jsx";
 import { facilityDirectory } from "../../lib/facilityDirectory.js";
 import { supabase } from "../../lib/supabase.js";
 import { registerClinicalDraft } from "../../lib/clinicalDraftNavigation.js";
-import { monitorQueuedReferral, checkQueuedAccount } from "../../lib/reconnectQueue.js";
+import { monitorQueuedReferral, checkQueuedAccount, transientProfileFailure } from "../../lib/reconnectQueue.js";
 import EncryptedDraftPanel from "../EncryptedDraftPanel.jsx";
 import { restoreDraftWithFiles, serializeDraftInvestigations, snapshotSubmittedDraft, clearConfirmedDraft } from "../../lib/encryptedDrafts.js";
 import { createReferralOnce } from "../../lib/referralSubmission.js";
@@ -593,6 +593,7 @@ provisional_diagnosis: "",
       const {
         data: profile,
         error: profileError,
+        status: profileStatus,
       } = await supabase
         .from("profiles")
         .select(
@@ -601,6 +602,10 @@ provisional_diagnosis: "",
         .eq("id", user.id)
         .single();
 
+      if (ticket && profileError && transientProfileFailure(profileStatus)) {
+        retry = true;
+        return "retry";
+      }
       if (
         profileError ||
         !profile
@@ -968,7 +973,7 @@ provisional_diagnosis: "",
       </details>}
 
       {ticket && <section className="dashboard-card">
-        <p role="status">{loading ? "Sending referral. Awaiting confirmation…" : "Queued on this device. Delivery is unconfirmed. Keep this form open. For urgent care, follow your facility’s offline procedure."}</p>
+        <p role="status">{loading ? "Sending referral. Awaiting confirmation…" : "Queued on this device. Delivery is unconfirmed. Connection checks retry automatically. Keep this form open. For urgent care, follow your facility’s offline procedure."}</p>
         <button type="button" className="secondary-button" disabled={loading} onClick={() => {
           setTicket(null);
           setMessage("Automatic sending paused. Your encrypted draft remains on this device.");

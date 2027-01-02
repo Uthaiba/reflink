@@ -3,6 +3,10 @@ export function monitorQueuedReferral(host, ticket, send, pause) {
   let stopped = false;
   let running = false;
   let timer;
+  let delay = 5000;
+  function resume() {
+    if (host.document?.visibilityState === "visible") check();
+  }
   function current() {
     if (stopped || Date.now() >= ticket.expiresAt) return false;
     try { return host.localStorage.getItem(ticket.slot) === ticket.raw; }
@@ -11,6 +15,7 @@ export function monitorQueuedReferral(host, ticket, send, pause) {
   function stop() {
     stopped = true;
     host.clearTimeout(timer);
+    host.document?.removeEventListener("visibilitychange", resume);
     host.removeEventListener("online", check);
     host.removeEventListener("storage", check);
     host.removeEventListener("pageshow", check);
@@ -35,10 +40,14 @@ export function monitorQueuedReferral(host, ticket, send, pause) {
     catch { if (!stopped) pause(); }
     finally {
       running = false;
-      if (!stopped && retry) timer = host.setTimeout(check, 30000);
+      if (!stopped && retry) {
+        timer = host.setTimeout(check, delay);
+        delay = Math.min(60000, delay * 2);
+      }
       else stop();
     }
   }
+  host.document?.addEventListener("visibilitychange", resume);
   host.addEventListener("online", check);
   host.addEventListener("storage", check);
   host.addEventListener("pageshow", check);
@@ -52,4 +61,9 @@ export function checkQueuedAccount(ticket, user, profile) {
       profile.role !== "phc_staff") {
     throw new Error("Sending stopped. Check your PHC account and facility before retrying.");
   }
+}
+
+// Only for the profile read that precedes any submission.
+export function transientProfileFailure(status) {
+  return [0, 408, 502, 503, 504].includes(status);
 }

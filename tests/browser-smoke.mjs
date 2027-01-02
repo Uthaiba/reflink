@@ -31,11 +31,22 @@ createRoot(document.getElementById('root')).render(React.createElement('main', {
   React.createElement(HospitalFeedback, {referral:{id:'synthetic',status:'discharged'},onComplete:()=>{}}),
   React.createElement(PhcFollowUp, {referralId:'synthetic'})));
 </script></body></html>`;
+const reportHarness = mobileHarness.slice(0,mobileHarness.indexOf("createRoot(document")) + `
+import PublicHealthIntelligence from '/src/components/dashboards/PublicHealthIntelligence.jsx';
+import {supabase} from '/src/lib/supabase.js';
+import '/src/clinical-layout.css';
+supabase.auth.getUser = async () => ({data:{user:{id:"synthetic"}}});
+createRoot(document.getElementById('root')).render(React.createElement('main',{className:'app-v24'},React.createElement(PublicHealthIntelligence)));
+</script></body></html>`;
 const development = await createServer({ define: {
   'import.meta.env.VITE_ATOMIC_INVESTIGATIONS_ENABLED': JSON.stringify('true'),
   'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://reflink-synthetic.invalid'),
   'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('synthetic-public-client'),
 }, server: { host: "127.0.0.1", port: 4180, strictPort: true }, plugins: [{ name: "synthetic-browser-harness", configureServer(server) {
+  server.middlewares.use("/__monthly", async (_request,response)=>{
+    response.setHeader("Content-Type","text/html");
+    response.end(await server.transformIndexHtml("/__monthly",reportHarness));
+  });
   server.middlewares.use("/__mobile-continuity", async (_request, response) => {
     response.setHeader("Content-Type", "text/html");
     response.end(await server.transformIndexHtml("/__mobile-continuity", mobileHarness));
@@ -163,10 +174,65 @@ try {
   assert.equal(operations.length,2);
   assert.ok(operations[0] && operations[0] === operations[1]);
   assert.match(await contact.innerText(), /No completed encounter recorded/);
+  await contact.locator("select").selectOption("performed");
+  await contact.locator("input").fill("2025-01-03T12:00");
+  await contact.locator('[name="outcome"]').fill("Synthetic completed contact");
+  await contact.getByRole("button",{name:"Save follow-up entry"}).click();
+  await contact.getByText("Follow-up performed",{exact:true}).waitFor();
+  assert.notEqual(operations[1],operations[2]);
   await page.unroute("**/rest/v1/rpc/phc_follow_up_history");
   await page.unroute("**/rest/v1/counter_referrals?**");
   await page.unroute("**/rest/v1/rpc/submit_counter_referral");
   console.log("browser_continuity_handoff_read_recovery_and_contact_retry: passed");
+
+  const reportPage=await context.newPage();
+  reportPage.setDefaultTimeout(8000);
+  let role="phc_staff", count=20, requests=0;
+  await reportPage.route("**/rest/v1/profiles?**",r=>r.fulfill({json:{role}}));
+  await reportPage.route("**/rest/v1/rpc/**",r=>{
+    requests++;
+    const rpc=r.request().url().split("/").pop();
+    const date=r.request().postDataJSON().p_start_date;
+    const row={referral_count:date==="2026-10-01"?2:count,small_cell_suppressed:false,
+      acknowledged_count:12,acknowledged_count_suppressed:false,arrival_confirmed_count:9,arrival_count_suppressed:false,
+      assessment_completed_count:8,assessment_count_suppressed:false,referral_completed_count:6,
+      completion_count_suppressed:false,chronology_anomaly_count:0,chronology_anomaly_suppressed:false};
+    const path={sending_facility_type:"PHC",receiving_facility_type:"Hospital",small_cell_suppressed:false};
+    return r.fulfill({json:rpc==="get_admin_referral_volume"?[row]:rpc==="get_admin_referral_pathway_summary"?
+      [{...path,referral_count:15},{...path,receiving_facility_type:"Clinic",referral_count:5},
+       {...path,receiving_facility_type:"Hidden",referral_count:3}]:[]});
+  });
+  await reportPage.goto("http://127.0.0.1:4180/__monthly");
+  await reportPage.locator("#rphi-month").fill("2026-12");
+  const generate=reportPage.getByRole("button",{name:"Generate report"});
+  await generate.click();
+  await reportPage.getByText(/Authorized reporting access is required/).waitFor();
+  assert.equal(requests,0);
+  role="administrator";
+  await generate.click();
+  const charts=reportPage.locator(".report-figures");
+  await charts.locator("svg").waitFor();
+  assert.equal(await charts.locator("circle").count(),5);
+  assert.equal(await charts.locator("line").count(),3);
+  assert.equal(await charts.locator(".figure-track").count(),5);
+  assert.match(await charts.locator(".pathway-pie").evaluate(el=>getComputedStyle(el).backgroundImage),/conic-gradient/);
+  assert.match(await charts.innerText(),/75.0%/);
+  assert.doesNotMatch(await charts.innerText(),/Hidden/);
+  for(const width of [320,390,768,1366]){
+    await reportPage.setViewportSize({width,height:800});
+    assert.ok(await charts.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=innerWidth+1),"Chart overflow "+width);
+  }
+  count=30;
+  await reportPage.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await charts.locator("article").first().getByText("30",{exact:true}).waitFor();
+  await charts.locator("svg").waitFor();
+  await reportPage.getByRole("checkbox",{name:/Refresh every minute/}).uncheck();
+  const paused=requests;
+  await reportPage.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await reportPage.waitForTimeout(200);
+  assert.equal(requests,paused);
+  await reportPage.close();
+  console.log("browser_monthly_role_bar_pie_trend_gap_reconnect_pause: passed");
 
   const user = { id: "00000000-0000-4000-8000-000000000001", email: "phc@example.invalid" };
   const profile = { id: user.id, role: "phc_staff", full_name: "Synthetic tester", facility_id: "test-facility", must_change_password: false };

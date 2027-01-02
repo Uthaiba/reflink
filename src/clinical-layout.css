@@ -435,3 +435,28 @@
     line-height: 1.5;
   }
 }
+
+@media screen {
+  #root .app-v24 .health-reports { min-width:0; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere; }
+  #root .app-v24 .health-reports .refresh-choice {
+    display:flex; align-items:center; gap:10px; min-height:44px; color:#173449; cursor:pointer;
+  }
+  #root .app-v24 .refresh-choice input[type="checkbox"] {
+    flex:0 0 20px; width:20px!important; min-height:20px!important; height:20px!important; margin:0; accent-color:#006856;
+  }
+  #root .app-v24 .report-figures article h3 { font-size:1.1rem; color:#12354a; margin:0 0 14px; }
+  #root .app-v24 .figure-row strong { white-space:nowrap; color:#12354a; }
+  #root .app-v24 .figure-row span { min-width:0; }
+  #root .app-v24 .health-reports .rphi-table { overflow:auto; }
+}
+@media screen and (max-width:600px) {
+  #root .app-v24 .health-reports { padding:12px!important; }
+  #root .app-v24 .health-reports .report-masthead img { display:none; }
+  #root .app-v24 .health-reports form { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:8px; }
+  #root .app-v24 .health-reports :is(button,select,input[type="month"]) {
+    width:100%!important; min-width:0!important; max-width:100%; min-height:44px!important; height:auto!important;
+    box-sizing:border-box; font-size:1rem; white-space:normal;
+  }
+  #root .app-v24 .report-figures { grid-template-columns:minmax(0,1fr); gap:12px; }
+  #root .app-v24 .report-figures article { padding:12px; }
+}

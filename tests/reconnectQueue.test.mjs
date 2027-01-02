@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {monitorQueuedReferral, checkQueuedAccount} from "../src/lib/reconnectQueue.js";
+import {monitorQueuedReferral, checkQueuedAccount, transientProfileFailure} from "../src/lib/reconnectQueue.js";
 import {createReferralOnce} from "../src/lib/referralSubmission.js";
 
 function fixture() {
@@ -67,4 +67,26 @@ test("recheck ticket after duplicate lookup before insert",async()=>{
     maybeSingle(){active=false;return {data:null}},insert(){writes++}};
   await assert.rejects(createReferralOnce(client,{},crypto.randomUUID(),true,()=>active),/changed or expired/);
   assert.equal(writes,0);
+});
+
+test("temporary profile failures retry, authorization and missing profiles stop",()=>{
+  for(const code of [0,408,502,503,504]) assert.equal(transientProfileFailure(code),true);
+  for(const code of [401,403,404,406,429,undefined]) assert.equal(transientProfileFailure(code),false);
+});
+
+test("bounded retry and foreground recovery recheck the ticket exactly once", async()=>{
+  const {host,ticket}=fixture();
+  host.document=Object.assign(new EventTarget(),{visibilityState:"visible"});
+  host.navigator.onLine=true;
+  const delays=[];
+  host.setTimeout=(fn,ms)=>{delays.push(ms);host.tick=fn;return 1};
+  let calls=0;
+  monitorQueuedReferral(host,ticket,()=>++calls<=6?"retry":"sent",assert.fail);
+  for(let i=0;i<6;i++) await host.tick();
+  assert.deepEqual(delays,[0,5000,10000,20000,40000,60000,60000]);
+  host.document.dispatchEvent(new Event("visibilitychange"));
+  await new Promise(resolve=>setImmediate(resolve));
+  host.document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(calls,7);
+  assert.equal(host.tick,null);
 });
